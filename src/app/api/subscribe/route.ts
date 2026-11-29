@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     const supabase = await createServerSupabaseClient();
     const { error } = await supabase
       .from('subscribers')
-      .insert([{ email: email.trim() }]);
+      .insert([{ email: email.trim().toLowerCase() }]);
 
     if (error) {
       if (error.code === '23505') {
