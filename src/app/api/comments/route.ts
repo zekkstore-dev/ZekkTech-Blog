@@ -38,19 +38,32 @@ export async function POST(req: Request) {
     }
 
     const supabase = await createServerSupabaseClient();
+    const normalizedEmail = String(email).trim().toLowerCase();
 
     // cek dia beneran udah subscribe apa numpang lewat doang
-    const { data: subscriber, error: subError } = await supabase
+    // email dinormalisasi dan dicari tanpa peduli huruf besar kecil,
+    // biar yang sudah daftar tidak ditolak gara gara beda kapitalisasi
+    const { data: subscriber } = await supabase
       .from('subscribers')
       .select('id')
-      .eq('email', email)
-      .single();
+      .ilike('email', normalizedEmail)
+      .limit(1)
+      .maybeSingle();
 
-    if (subError || !subscriber) {
-      return NextResponse.json(
-        { error: 'Anda harus berlangganan Newsletter terlebih dahulu sebelum bisa berkomentar.' },
-        { status: 403 }
-      );
+    if (!subscriber) {
+      // Pencarian bisa kosong walau email sudah terdaftar, misalnya
+      // karena baris lama beda kapitalisasi. Coba daftarkan emailnya:
+      // berhasil berarti baru terdaftar, bentrok unik berarti sudah ada.
+      const { error: subscribeError } = await supabase
+        .from('subscribers')
+        .insert([{ email: normalizedEmail }]);
+
+      if (subscribeError && subscribeError.code !== '23505') {
+        return NextResponse.json(
+          { error: 'Anda harus berlangganan Newsletter terlebih dahulu sebelum bisa berkomentar.' },
+          { status: 403 }
+        );
+      }
     }
 
     // lempar ke db buat di review admin nanti
@@ -60,7 +73,7 @@ export async function POST(req: Request) {
         {
           post_id: postId,
           user_name: name,
-          user_email: email,
+          user_email: normalizedEmail,
           content: content,
           is_approved: false, // Menunggu persetujuan admin
         },
