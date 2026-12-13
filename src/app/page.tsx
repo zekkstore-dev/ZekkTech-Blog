@@ -9,7 +9,9 @@ import MotionFAQ from '@/components/MotionFAQ';
 import Link from 'next/link';
 import { seedPosts } from '@/lib/seed-data';
 import type { Post } from '@/types/post';
-export const dynamic = 'force-dynamic';
+// ISR: render ulang paling cepat tiap 300 detik, bukan per request.
+// Menghemat Fluid Active CPU Vercel; konten baru tampil maks 300 detik setelah terbit.
+export const revalidate = 300;
 
 async function getPosts(): Promise<Post[]> {
   // coba ambil dari supabase, kalo gagal pake data dummy aja
@@ -21,8 +23,8 @@ async function getPosts(): Promise<Post[]> {
       return seedPosts;
     }
 
-    const { createServerSupabaseClient } = await import('@/lib/supabase/server');
-    const supabase = await createServerSupabaseClient();
+    const { createPublicSupabaseClient } = await import('@/lib/supabase/public');
+    const supabase = createPublicSupabaseClient();
     const { data, error } = await supabase
       .from('posts')
       .select('*')
