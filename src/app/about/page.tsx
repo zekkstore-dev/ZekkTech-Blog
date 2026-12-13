@@ -8,7 +8,9 @@ import FloatingIcons from '@/components/FloatingIcons';
 import PortofolioGrid from '@/components/PortofolioGrid';
 import SertifikatGrid from '@/components/SertifikatGrid';
 import ExperienceTimeline from '@/components/ExperienceTimeline';
-export const dynamic = 'force-dynamic';
+// ISR: render ulang paling cepat tiap 3600 detik, bukan per request.
+// Menghemat Fluid Active CPU Vercel; konten baru tampil maks 3600 detik setelah terbit.
+export const revalidate = 3600;
 
 export const metadata = {
   title: 'Tentang Zakaria Mujur Prasetyo | ZekkTech',
@@ -74,8 +76,8 @@ async function getPageData() {
       return data;
     }
 
-    const { createServerSupabaseClient } = await import('@/lib/supabase/server');
-    const supabase = await createServerSupabaseClient();
+    const { createPublicSupabaseClient } = await import('@/lib/supabase/public');
+    const supabase = createPublicSupabaseClient();
     
     // Fetch Settings
     const { data: settings } = await supabase.from('site_settings').select('key, value');
