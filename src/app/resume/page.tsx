@@ -29,8 +29,8 @@ async function getDocumentUrls() {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     if (supabaseUrl && !supabaseUrl.includes('your-project')) {
-      const { createServerSupabaseClient } = await import('@/lib/supabase/server');
-      const supabase = await createServerSupabaseClient();
+      const { createPublicSupabaseClient } = await import('@/lib/supabase/public');
+      const supabase = createPublicSupabaseClient();
       const { data } = await supabase.from('site_settings').select('key, value').in('key', ['profile_cv', 'profile_cert']);
       if (data) {
         data.forEach(s => {
