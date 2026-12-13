@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
+    // Bypass Vercel Image Optimization sepenuhnya: sampul sudah WebP
+    // teroptimasi dari R2, gambar lokal kecil (logo 2,5KB, ikon SVG).
+    // Tanpa ini, ArticleCard (fill + sizes) menghasilkan banyak varian
+    // transformasi per sampul dan menembus kuota Hobby
+    // (34.931/5.000 transformasi per 13 Des 2026).
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',
