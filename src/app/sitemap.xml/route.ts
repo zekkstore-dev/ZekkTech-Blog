@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getBaseUrl } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
+// ISR: render ulang paling cepat tiap 3600 detik, bukan per request.
+// Menghemat Fluid Active CPU Vercel; konten baru tampil maks 3600 detik setelah terbit.
+export const revalidate = 3600;
 
 export async function GET() {
   const baseUrl = getBaseUrl();
