@@ -82,15 +82,10 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Cocokkan semua request paths KECUALI yang dimulai dengan:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - images/ (public images folder)
-     * - file.svg, globe.svg, dll (public assets)
-     */
-    '/((?!_next/static|_next/image|favicon.ico|images/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
-  ],
+  // Hanya rute admin yang butuh sesi/proteksi. Sebelumnya matcher mencakup
+  // semua path, sehingga supabase.auth.getUser() (validasi jaringan ke
+  // Supabase Auth) jalan di setiap request publik dan membakar Fluid
+  // Active CPU + function invocations Vercel. Halaman publik tidak
+  // memakai sesi login, jadi tidak perlu middleware ini.
+  matcher: ['/admin-zt/:path*'],
 };
