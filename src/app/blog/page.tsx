@@ -6,7 +6,8 @@ import type { Post } from '@/types/post';
 import NewsletterSection from '@/components/NewsletterSection';
 import { SearchEngine, ScoredPost } from '@/lib/models/SearchEngine';
 import { Search } from 'lucide-react';
-export const dynamic = 'force-dynamic';
+// Halaman dinamis hanya karena searchParams pencarian; data artikelnya
+// di-cache 300 detik di bawah supaya tidak query Supabase per request.
 
 export const metadata = {
   title: 'Semua Artikel | ZekkTech',
@@ -26,15 +27,15 @@ export const metadata = {
   },
 };
 
-async function getPosts(searchQuery?: string): Promise<Post[]> {
+async function fetchPosts(): Promise<Post[]> {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     if (!supabaseUrl || supabaseUrl.includes('your-project')) {
       return seedPosts;
     }
 
-    const { createServerSupabaseClient } = await import('@/lib/supabase/server');
-    const supabase = await createServerSupabaseClient();
+    const { createPublicSupabaseClient } = await import('@/lib/supabase/public');
+    const supabase = createPublicSupabaseClient();
 
     // ambil semua post soalnya TF-IDF butuh semua data buat dikalkulasi di memori
     const { data, error } = await supabase
@@ -51,6 +52,11 @@ async function getPosts(searchQuery?: string): Promise<Post[]> {
     return seedPosts;
   }
 }
+
+// Cache daftar artikel 300 detik: pencarian tetap jalan per request di
+// memori (TF-IDF), tapi query Supabase tidak lagi per kunjungan.
+import { unstable_cache } from 'next/cache';
+const getPosts = unstable_cache(fetchPosts, ['blog-posts'], { revalidate: 300 });
 
 export default async function BlogPage(
   props: {
