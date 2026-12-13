@@ -1,7 +1,9 @@
 import { getBaseUrl } from '@/lib/utils';
 import { seedPosts } from '@/lib/seed-data';
 
-export const dynamic = 'force-dynamic';
+// ISR: render ulang paling cepat tiap 3600 detik, bukan per request.
+// Menghemat Fluid Active CPU Vercel; konten baru tampil maks 3600 detik setelah terbit.
+export const revalidate = 3600;
 
 export async function GET() {
   const baseUrl = getBaseUrl();
@@ -22,8 +24,8 @@ export async function GET() {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
     if (supabaseUrl && !supabaseUrl.includes('your-project')) {
-      const { createServerSupabaseClient } = await import('@/lib/supabase/server');
-      const supabase = await createServerSupabaseClient();
+      const { createPublicSupabaseClient } = await import('@/lib/supabase/public');
+      const supabase = createPublicSupabaseClient();
       const { data: posts } = await supabase
         .from('posts')
         .select('category')
