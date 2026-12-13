@@ -3,7 +3,9 @@ import Footer from '@/components/Footer';
 import type { Metadata } from 'next';
 import SertifikatGrid from '@/components/SertifikatGrid';
 
-export const dynamic = 'force-dynamic';
+// ISR: render ulang paling cepat tiap 3600 detik, bukan per request.
+// Menghemat Fluid Active CPU Vercel; konten baru tampil maks 3600 detik setelah terbit.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'Sertifikat Zakaria Mujur Prasetyo | ZekkTech',
@@ -37,8 +39,8 @@ async function getCertificates(): Promise<Certificate[]> {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     if (!supabaseUrl || supabaseUrl.includes('your-project')) return [];
-    const { createServerSupabaseClient } = await import('@/lib/supabase/server');
-    const supabase = await createServerSupabaseClient();
+    const { createPublicSupabaseClient } = await import('@/lib/supabase/public');
+    const supabase = createPublicSupabaseClient();
     const { data } = await supabase
       .from('certificates')
       .select('*')
