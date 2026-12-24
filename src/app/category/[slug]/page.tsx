@@ -3,6 +3,7 @@ import Footer from '@/components/Footer';
 import ArticleCard from '@/components/ArticleCard';
 import NewsletterSection from '@/components/NewsletterSection';
 import { seedPosts } from '@/lib/seed-data';
+import { slugifyCategory } from '@/lib/utils';
 import type { Post } from '@/types/post';
 import { Search } from 'lucide-react';
 import { notFound } from 'next/navigation';
@@ -25,13 +26,6 @@ export const dynamicParams = true;
 
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
   return Object.keys(knownCategories).map((slug) => ({ slug }));
-}
-
-function slugifyCategory(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 }
 
 function postCategories(post: Post): string[] {
@@ -71,8 +65,9 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { slug } = await props.params;
   const name = knownCategories[slug] ?? slug.replace(/-/g, ' ');
-  const title = `Kategori ${name} | ZekkTech`;
-  const description = `Artikel ZekkTech dalam kategori ${name}.`;
+  // Akhiran "| ZekkTech" ditambahkan oleh template judul di layout.
+  const title = `Kategori ${name}`;
+  const description = `Kumpulan artikel ${name} di ZekkTech, blog teknologi Indonesia oleh Zakaria Mujur Prasetyo.`;
 
   return {
     title,

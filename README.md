@@ -1,6 +1,6 @@
 # ZekkTech Blog
 
-A modern and professional tech blog platform developed by **ZekkStore**. This platform provides high-quality technical articles, tutorials, and insights into web development, software engineering, and modern technology stack.
+A modern and professional tech blog platform by [Zakaria Mujur Prasetyo](https://www.zakariamp.my.id), live at [zekktech.biz.id](https://zekktech.biz.id). This platform provides high-quality technical articles, tutorials, and insights into web development, software engineering, and modern technology stack.
 
 ## Tech Stack
 

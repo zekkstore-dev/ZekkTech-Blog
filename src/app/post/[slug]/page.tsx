@@ -1,4 +1,4 @@
-import { buildAuthorJsonLd, isSiteAuthor } from '@/lib/author';
+import { AUTHOR_BUSINESSES, AUTHOR_NAME, AUTHOR_URL, buildAuthorJsonLd, isSiteAuthor } from '@/lib/author';
 import { notFound } from 'next/navigation';
 import fs from 'fs';
 import path from 'path';
@@ -7,7 +7,7 @@ import Footer from '@/components/Footer';
 import CommentSection from '@/components/CommentSection';
 import ShareBox from '@/components/ShareBox';
 import { seedPosts } from '@/lib/seed-data';
-import { formatDate } from '@/lib/utils';
+import { formatDate, slugifyCategory } from '@/lib/utils';
 import Link from 'next/link';
 import NewsletterSection from '@/components/NewsletterSection';
 import ViewTracker from '@/components/ViewTracker';
@@ -215,7 +215,7 @@ export default async function PostPage({ params }: PageProps) {
               {categories.map(cat => (
                 <Link
                   key={cat}
-                  href={`/blog?search=${encodeURIComponent(cat)}`}
+                  href={`/category/${slugifyCategory(cat)}`}
                   className="inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/80 backdrop-blur-sm text-white border border-blue-400/60 hover:bg-blue-600/90 transition-colors"
                 >
                   #{cat}
@@ -257,7 +257,7 @@ export default async function PostPage({ params }: PageProps) {
               {categories.map(cat => (
                 <Link
                   key={cat}
-                  href={`/blog?search=${encodeURIComponent(cat)}`}
+                  href={`/category/${slugifyCategory(cat)}`}
                   className="inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-600 border border-blue-100 hover:bg-blue-100 transition-colors"
                 >
                   #{cat}
@@ -375,11 +375,32 @@ export default async function PostPage({ params }: PageProps) {
                     {post.author_name.charAt(0).toUpperCase()}
                   </div>
                 )}
-                <h4 className="text-sm font-bold text-gray-900">{post.author_name}</h4>
+                <h4 className="text-sm font-bold text-gray-900">
+                  {isSiteAuthor(post.author_name) ? (
+                    <a href={AUTHOR_URL} rel="author" className="hover:text-blue-600 transition-colors">
+                      {AUTHOR_NAME}
+                    </a>
+                  ) : (
+                    post.author_name
+                  )}
+                </h4>
                 <p className="text-xs text-gray-400 mb-3">{authorJob}</p>
                 <p className="text-xs text-gray-500 leading-relaxed">
                   {authorBio}
                 </p>
+                {isSiteAuthor(post.author_name) && (
+                  <p className="text-xs text-gray-500 leading-relaxed mt-3">
+                    Founder{' '}
+                    {AUTHOR_BUSINESSES.map((business, index) => (
+                      <span key={business.id}>
+                        {index > 0 && ' dan '}
+                        <a href={business.url} className="font-semibold text-blue-600 hover:underline">
+                          {business.name}
+                        </a>
+                      </span>
+                    ))}
+                  </p>
+                )}
               </div>
 
               {/* box tags / kategori */}
@@ -389,7 +410,7 @@ export default async function PostPage({ params }: PageProps) {
                   {categories.map(cat => (
                     <Link
                       key={cat}
-                      href={`/blog?search=${encodeURIComponent(cat)}`}
+                      href={`/category/${slugifyCategory(cat)}`}
                       className="tag-pill inline-flex px-2.5 py-1 rounded-lg text-[11px] font-medium bg-gray-50 text-gray-600 border border-gray-100 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-100 transition-colors"
                     >
                       #{cat}

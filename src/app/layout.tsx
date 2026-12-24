@@ -75,6 +75,7 @@ export default function RootLayout({
   return (
     <html lang="id" className={plusJakartaSans.variable} suppressHydrationWarning>
       <head>
+        <link rel="alternate" type="application/rss+xml" title="ZekkTech" href="/feed.xml" />
         <script
           id="theme-initializer"
           suppressHydrationWarning
