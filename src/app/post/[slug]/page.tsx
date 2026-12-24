@@ -1,3 +1,4 @@
+import { buildAuthorJsonLd, isSiteAuthor } from '@/lib/author';
 import { notFound } from 'next/navigation';
 import fs from 'fs';
 import path from 'path';
@@ -143,11 +144,9 @@ export default async function PostPage({ params }: PageProps) {
     "image": post.cover_url || `${baseUrl}/images/LogoZekkTech.png`,
     "datePublished": new Date(post.created_at).toISOString(),
     "dateModified": new Date(post.updated_at || post.created_at).toISOString(),
-    "author": {
-      "@type": "Person",
-      "name": post.author_name === 'Zakaria' || post.author_name === 'Zakaria MP' || post.author_name === 'ZakariaMP' ? 'Zakaria Mujur Prasetyo' : post.author_name,
-      "url": `${baseUrl}/about`
-    },
+    "author": isSiteAuthor(post.author_name)
+      ? buildAuthorJsonLd()
+      : { "@type": "Person", "name": post.author_name },
     "publisher": {
       "@type": "Organization",
       "name": "ZekkTech Blog",

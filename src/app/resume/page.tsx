@@ -5,7 +5,7 @@ import Footer from '@/components/Footer';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Dokumen | ZekkTech',
+  title: 'Dokumen',
   description: 'Melihat Curriculum Vitae dan Sertifikat',
   alternates: {
     canonical: '/resume',

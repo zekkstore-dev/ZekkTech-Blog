@@ -8,37 +8,38 @@ import FloatingIcons from '@/components/FloatingIcons';
 import PortofolioGrid from '@/components/PortofolioGrid';
 import SertifikatGrid from '@/components/SertifikatGrid';
 import ExperienceTimeline from '@/components/ExperienceTimeline';
+import { AUTHOR_BUSINESSES, buildAuthorJsonLd } from '@/lib/author';
 // ISR: render ulang paling cepat tiap 3600 detik, bukan per request.
 // Menghemat Fluid Active CPU Vercel; konten baru tampil maks 3600 detik setelah terbit.
 export const revalidate = 3600;
 
 export const metadata = {
-  title: 'Tentang Zakaria Mujur Prasetyo | ZekkTech',
-  description: 'Kenalan dengan Zakaria Mujur Prasetyo, Full-Stack Developer dan kreator ZekkTech Blog (Zekktech). Berbagi tips teknologi, tutorial web, dan pengalaman di dunia programming.',
+  title: 'Tentang Zakaria Mujur Prasetyo',
+  description: 'Zakaria Mujur Prasetyo, UI/UX Designer & Frontend Developer, founder Arahin Karier dan Arah Karya Visual, serta penulis ZekkTech Blog.',
   alternates: {
     canonical: '/about',
   },
   openGraph: {
     title: 'Tentang Zakaria Mujur Prasetyo | ZekkTech',
-    description: 'Kenalan dengan Zakaria Mujur Prasetyo, Full-Stack Developer dan kreator ZekkTech Blog (Zekktech). Berbagi tips teknologi, tutorial web, dan pengalaman di dunia programming.',
+    description: 'Zakaria Mujur Prasetyo, UI/UX Designer & Frontend Developer, founder Arahin Karier dan Arah Karya Visual, serta penulis ZekkTech Blog.',
     url: '/about',
     type: 'profile',
   },
   twitter: {
     title: 'Tentang Zakaria Mujur Prasetyo | ZekkTech',
-    description: 'Kenalan dengan Zakaria Mujur Prasetyo, Full-Stack Developer dan kreator ZekkTech Blog (Zekktech). Berbagi tips teknologi, tutorial web, dan pengalaman di dunia programming.',
+    description: 'Zakaria Mujur Prasetyo, UI/UX Designer & Frontend Developer, founder Arahin Karier dan Arah Karya Visual, serta penulis ZekkTech Blog.',
   },
 };
 
 const fallbackContent = `Halo! Selamat datang di halaman profil kreator **ZekkTech Blog**.
 
-Saya adalah seorang **Full-Stack Developer** yang gemar berbagi ilmu seputar teknologi, web development, dan tips programming. Di blog ini saya menulis tutorial, tips & trik, serta pengalaman nyata dalam dunia coding.`;
+Saya adalah **UI/UX Designer & Frontend Developer** yang gemar berbagi ilmu seputar teknologi, web development, dan tips programming. Di blog ini saya menulis tutorial, tips & trik, serta pengalaman nyata dalam dunia coding.`;
 
 // Fetching functions
 async function getPageData() {
   const defaultProfile = {
     name: 'Zakaria Mujur Prasetyo',
-    job: 'Full-Stack Developer',
+    job: 'UI/UX Designer & Frontend Developer',
     avatar: '/images/person-learn-coding.svg',
     bio: 'Seorang tech enthusiast yang gemar berbagi wawasan baru seputar web development, desain UI/UX, dan teknologi modern.',
     techs: ['ReactJS', 'NextJS', 'TailwindCSS', 'TypeScript', 'Node.js'],
@@ -127,13 +128,9 @@ export default async function AboutPage() {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
     "mainEntity": {
-      "@type": "Person",
-      "name": profile.name === 'Zakaria' || profile.name === 'Zakaria MP' || profile.name === 'ZakariaMP' ? 'Zakaria Mujur Prasetyo' : profile.name,
-      "jobTitle": profile.job,
+      ...buildAuthorJsonLd(profile.job),
       "description": profile.bio,
-      "image": profile.avatar.startsWith('http') ? profile.avatar : `${baseUrl}${profile.avatar}`,
-      "url": `${baseUrl}/about`,
-      "sameAs": ["https://github.com/ZekkCode"]
+      "image": profile.avatar.startsWith('http') ? profile.avatar : `${baseUrl}${profile.avatar}`
     }
   };
 
@@ -228,6 +225,26 @@ export default async function AboutPage() {
                 ))}
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* ================= Usaha yang didirikan ================= */}
+        <div id="usaha" className="mb-12 md:mb-20 scroll-mt-24">
+          <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-4 sm:mb-6">Usaha yang Saya Dirikan</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            {AUTHOR_BUSINESSES.map((business) => (
+              <a
+                key={business.id}
+                href={business.url}
+                target="_blank"
+                rel="noopener"
+                className="block bg-[var(--bg-secondary)] p-5 sm:p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 hover:border-[#0ea5e9] transition-colors"
+              >
+                <h3 className="text-base font-bold text-slate-800 dark:text-white">{business.name}</h3>
+                <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-gray-400">Founder &amp; CEO</p>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-gray-300">{business.description}</p>
+              </a>
+            ))}
           </div>
         </div>
 

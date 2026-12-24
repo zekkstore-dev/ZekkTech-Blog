@@ -4,7 +4,7 @@ import Footer from '@/components/Footer';
 import Image from 'next/image';
 
 export const metadata = {
-  title: 'Akses Ditolak | ZekkTech',
+  title: 'Akses Ditolak',
   description: 'Anda tidak memiliki izin untuk mengakses halaman ini.',
 };
 

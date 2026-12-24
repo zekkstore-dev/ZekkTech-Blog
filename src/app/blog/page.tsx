@@ -10,7 +10,7 @@ import { Search } from 'lucide-react';
 // di-cache 300 detik di bawah supaya tidak query Supabase per request.
 
 export const metadata = {
-  title: 'Semua Artikel | ZekkTech',
+  title: 'Semua Artikel',
   description: 'Jelajahi seluruh koleksi artikel teknologi, panduan, dan inspirasi kami.',
   alternates: {
     canonical: '/blog',
