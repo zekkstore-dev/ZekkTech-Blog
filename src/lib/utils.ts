@@ -11,6 +11,16 @@ export function generateSlug(title: string): string {
 }
 
 /**
+ * Slug kategori untuk URL /category/<slug>.
+ */
+export function slugifyCategory(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
  * Estimate reading time for a given text content.
  * Assumes average reading speed of 200 words per minute.
  */

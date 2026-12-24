@@ -1,4 +1,4 @@
-import { getBaseUrl } from '@/lib/utils';
+import { getBaseUrl, slugifyCategory } from '@/lib/utils';
 import { seedPosts } from '@/lib/seed-data';
 
 // ISR: render ulang paling cepat tiap 3600 detik, bukan per request.
@@ -7,15 +7,14 @@ export const revalidate = 3600;
 
 export async function GET() {
   const baseUrl = getBaseUrl();
-  const now = new Date().toISOString();
 
   // Static routes configuration
   const staticRoutes = [
-    { loc: `${baseUrl}`, priority: '1.0', changefreq: 'daily', lastmod: now },
-    { loc: `${baseUrl}/blog`, priority: '0.9', changefreq: 'daily', lastmod: now },
-    { loc: `${baseUrl}/about`, priority: '0.7', changefreq: 'monthly', lastmod: now },
-    { loc: `${baseUrl}/portofolio`, priority: '0.7', changefreq: 'weekly', lastmod: now },
-    { loc: `${baseUrl}/sertifikat`, priority: '0.5', changefreq: 'monthly', lastmod: now },
+    { loc: `${baseUrl}`, priority: '1.0', changefreq: 'daily' },
+    { loc: `${baseUrl}/blog`, priority: '0.9', changefreq: 'daily' },
+    { loc: `${baseUrl}/about`, priority: '0.7', changefreq: 'monthly' },
+    { loc: `${baseUrl}/portofolio`, priority: '0.7', changefreq: 'weekly' },
+    { loc: `${baseUrl}/sertifikat`, priority: '0.5', changefreq: 'monthly' },
   ];
 
   const categorySet = new Set<string>();
@@ -50,11 +49,10 @@ export async function GET() {
     console.error('Error fetching categories for sitemap:', error);
   }
 
-  const categoryRoutes = Array.from(categorySet).map((cat) => ({
-    loc: `${baseUrl}/blog?search=${encodeURIComponent(cat)}`,
+  const categoryRoutes = Array.from(new Set(Array.from(categorySet, slugifyCategory))).filter(Boolean).map((cat) => ({
+    loc: `${baseUrl}/category/${cat}`,
     priority: '0.6',
     changefreq: 'weekly',
-    lastmod: now,
   }));
 
   const allUrls = [...staticRoutes, ...categoryRoutes];
@@ -69,7 +67,6 @@ export async function GET() {
     <loc>${item.loc}</loc>
     <priority>${item.priority}</priority>
     <changefreq>${item.changefreq}</changefreq>
-    <lastmod>${item.lastmod}</lastmod>
   </url>`
     )
     .join('')}
