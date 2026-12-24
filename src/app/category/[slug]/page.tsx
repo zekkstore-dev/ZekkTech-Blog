@@ -69,9 +69,15 @@ export async function generateMetadata(
   const title = `Kategori ${name}`;
   const description = `Kumpulan artikel ${name} di ZekkTech, blog teknologi Indonesia oleh Zakaria Mujur Prasetyo.`;
 
+  // Kategori tanpa artikel tetap bisa dibuka, tapi jangan diindeks dulu.
+  const hasPosts = (await getPosts()).some((post) =>
+    postCategories(post).some((cat) => slugifyCategory(cat) === slug)
+  );
+
   return {
     title,
     description,
+    ...(hasPosts ? {} : { robots: { index: false, follow: true } }),
     alternates: {
       canonical: `/category/${slug}`,
     },
