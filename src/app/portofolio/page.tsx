@@ -8,7 +8,7 @@ import PortofolioGrid from '@/components/PortofolioGrid';
 export const revalidate = 3600;
 
 export const metadata = {
-  title: 'Portofolio Zakaria Mujur Prasetyo | ZekkTech',
+  title: 'Portofolio Zakaria Mujur Prasetyo',
   description: 'Kumpulan proyek portofolio software engineering dan web development yang dikerjakan oleh Zakaria Mujur Prasetyo (Zekktech).',
   alternates: {
     canonical: '/portofolio',

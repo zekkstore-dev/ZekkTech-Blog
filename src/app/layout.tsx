@@ -13,6 +13,7 @@ const plusJakartaSans = localFont({
 });
 
 import { getBaseUrl } from '@/lib/utils';
+import { buildAuthorJsonLd } from '@/lib/author';
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseUrl()),
@@ -103,12 +104,7 @@ export default function RootLayout({
               "url": "https://zekktech.biz.id",
               "description": "Blog teknologi Indonesia oleh Zakaria Mujur Prasetyo (Zekktech). Tips, trik, tutorial, dan berita teknologi terbaru.",
               "inLanguage": "id-ID",
-              "author": {
-                "@type": "Person",
-                "name": "Zakaria Mujur Prasetyo",
-                "url": "https://zekktech.biz.id/about",
-                "sameAs": ["https://github.com/ZekkCode"]
-              },
+              "author": buildAuthorJsonLd(),
               "potentialAction": {
                 "@type": "SearchAction",
                 "target": {

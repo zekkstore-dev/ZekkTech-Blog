@@ -4,7 +4,7 @@ import Footer from '@/components/Footer';
 import Image from 'next/image';
 
 export const metadata = {
-  title: 'Halaman Tidak Ditemukan | ZekkTech',
+  title: 'Halaman Tidak Ditemukan',
   description: 'Maaf, halaman yang Anda cari tidak ditemukan.',
 };
 

@@ -8,7 +8,7 @@ import SertifikatGrid from '@/components/SertifikatGrid';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Sertifikat Zakaria Mujur Prasetyo | ZekkTech',
+  title: 'Sertifikat Zakaria Mujur Prasetyo',
   description: 'Koleksi sertifikat, lisensi, dan pencapaian profesional Zakaria Mujur Prasetyo (Zekktech) di bidang teknologi dan software development.',
   alternates: {
     canonical: '/sertifikat',

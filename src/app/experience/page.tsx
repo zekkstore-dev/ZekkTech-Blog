@@ -7,7 +7,7 @@ import ExperienceTimeline from '@/components/ExperienceTimeline';
 export const revalidate = 3600;
 
 export const metadata = {
-  title: 'Pengalaman Profesional Zakaria Mujur Prasetyo | ZekkTech',
+  title: 'Pengalaman Profesional Zakaria Mujur Prasetyo',
   description: 'Daftar riwayat pengalaman kerja, pendidikan, dan kontribusi relawan Zakaria Mujur Prasetyo (Zekktech) sebagai software developer.',
   alternates: {
     canonical: '/experience',
