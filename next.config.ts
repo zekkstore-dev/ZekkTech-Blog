@@ -92,6 +92,13 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        // Satu alamat saja, supaya mesin pencari tidak melihat situs ganda.
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.zekktech.biz.id' }],
+        destination: 'https://zekktech.biz.id/:path*',
+        permanent: true,
+      },
+      {
         source: '/admin',
         destination: '/not-found',
         permanent: false,
