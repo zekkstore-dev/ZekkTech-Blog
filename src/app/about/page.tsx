@@ -15,25 +15,25 @@ export const revalidate = 3600;
 
 export const metadata = {
   title: 'Tentang Zakaria Mujur Prasetyo',
-  description: 'Zakaria Mujur Prasetyo, UI/UX Designer & Frontend Developer. Mengelola Arahin Karier dan Arah Karya Visual, serta menulis di ZekkTech Blog.',
+  description: 'Zakaria Mujur Prasetyo, UI/UX designer dan frontend developer di Mojokerto. Aktif freelance sejak 2020 dan menulis di ZekkTech Blog.',
   alternates: {
     canonical: '/about',
   },
   openGraph: {
     title: 'Tentang Zakaria Mujur Prasetyo | ZekkTech',
-    description: 'Zakaria Mujur Prasetyo, UI/UX Designer & Frontend Developer. Mengelola Arahin Karier dan Arah Karya Visual, serta menulis di ZekkTech Blog.',
+    description: 'Zakaria Mujur Prasetyo, UI/UX designer dan frontend developer di Mojokerto. Aktif freelance sejak 2020 dan menulis di ZekkTech Blog.',
     url: '/about',
     type: 'profile',
   },
   twitter: {
     title: 'Tentang Zakaria Mujur Prasetyo | ZekkTech',
-    description: 'Zakaria Mujur Prasetyo, UI/UX Designer & Frontend Developer. Mengelola Arahin Karier dan Arah Karya Visual, serta menulis di ZekkTech Blog.',
+    description: 'Zakaria Mujur Prasetyo, UI/UX designer dan frontend developer di Mojokerto. Aktif freelance sejak 2020 dan menulis di ZekkTech Blog.',
   },
 };
 
 const fallbackContent = `Halo! Selamat datang di halaman profil kreator **ZekkTech Blog**.
 
-Saya adalah **UI/UX Designer & Frontend Developer** yang gemar berbagi ilmu seputar teknologi, web development, dan tips programming. Di blog ini saya menulis tutorial, tips & trik, serta pengalaman nyata dalam dunia coding.`;
+Saya adalah **UI/UX Designer & Frontend Developer** yang aktif freelance sejak 2020 dan gemar berbagi ilmu seputar desain antarmuka, web development, dan teknologi. Di blog ini saya menulis tutorial, tips & trik, serta pengalaman nyata dalam dunia coding.`;
 
 // Fetching functions
 async function getPageData() {

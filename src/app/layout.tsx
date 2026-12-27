@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: '%s | ZekkTech'
   },
   description: 'Blog teknologi Indonesia oleh Zakaria Mujur Prasetyo (Zekktech). Tips, trik, tutorial, dan berita teknologi terbaru.',
-  keywords: ['blog', 'teknologi', 'indonesia', 'tutorial', 'tips', 'trik', 'javascript', 'css', 'react', 'nextjs', 'web development', 'Zakaria Mujur Prasetyo', 'Zekktech', 'ZekkTech Blog', 'Zakaria MP', 'Zakaria Mujur Prasetyo Zekk', 'ZekkCode'],
+  keywords: ['blog', 'teknologi', 'indonesia', 'tutorial', 'tips', 'trik', 'ui/ux design', 'frontend', 'web development', 'Zakaria Mujur Prasetyo', 'Zekktech', 'ZekkTech Blog', 'Zakaria MP', 'Zakaria Mujur Prasetyo Zekk', 'ZekkCode'],
   authors: [{ name: 'Zakaria Mujur Prasetyo (Zekk)' }],
   creator: 'Zakaria Mujur Prasetyo (Zekktech)',
   openGraph: {
