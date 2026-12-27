@@ -36,7 +36,7 @@ export function buildAuthorJsonLd(job = 'UI/UX Designer & Frontend Developer') {
     name: AUTHOR_NAME,
     alternateName: ['ZakariaMP', 'Zekk', 'ZekkCode'],
     url: AUTHOR_URL,
-    jobTitle: ['Founder & CEO', job],
+    jobTitle: job,
     worksFor: AUTHOR_BUSINESSES.map((b) => ({
       '@type': 'Organization',
       '@id': b.id,

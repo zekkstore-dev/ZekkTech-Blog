@@ -15,19 +15,19 @@ export const revalidate = 3600;
 
 export const metadata = {
   title: 'Tentang Zakaria Mujur Prasetyo',
-  description: 'Zakaria Mujur Prasetyo, UI/UX Designer & Frontend Developer, founder Arahin Karier dan Arah Karya Visual, serta penulis ZekkTech Blog.',
+  description: 'Zakaria Mujur Prasetyo, UI/UX Designer & Frontend Developer. Mengelola Arahin Karier dan Arah Karya Visual, serta menulis di ZekkTech Blog.',
   alternates: {
     canonical: '/about',
   },
   openGraph: {
     title: 'Tentang Zakaria Mujur Prasetyo | ZekkTech',
-    description: 'Zakaria Mujur Prasetyo, UI/UX Designer & Frontend Developer, founder Arahin Karier dan Arah Karya Visual, serta penulis ZekkTech Blog.',
+    description: 'Zakaria Mujur Prasetyo, UI/UX Designer & Frontend Developer. Mengelola Arahin Karier dan Arah Karya Visual, serta menulis di ZekkTech Blog.',
     url: '/about',
     type: 'profile',
   },
   twitter: {
     title: 'Tentang Zakaria Mujur Prasetyo | ZekkTech',
-    description: 'Zakaria Mujur Prasetyo, UI/UX Designer & Frontend Developer, founder Arahin Karier dan Arah Karya Visual, serta penulis ZekkTech Blog.',
+    description: 'Zakaria Mujur Prasetyo, UI/UX Designer & Frontend Developer. Mengelola Arahin Karier dan Arah Karya Visual, serta menulis di ZekkTech Blog.',
   },
 };
 
@@ -228,9 +228,9 @@ export default async function AboutPage() {
           </div>
         </div>
 
-        {/* ================= Usaha yang didirikan ================= */}
+        {/* ================= Layanan yang dikelola ================= */}
         <div id="usaha" className="mb-12 md:mb-20 scroll-mt-24">
-          <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-4 sm:mb-6">Usaha yang Saya Dirikan</h2>
+          <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-4 sm:mb-6">Yang Saya Kelola</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             {AUTHOR_BUSINESSES.map((business) => (
               <a
@@ -241,7 +241,6 @@ export default async function AboutPage() {
                 className="block bg-[var(--bg-secondary)] p-5 sm:p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 hover:border-[#0ea5e9] transition-colors"
               >
                 <h3 className="text-base font-bold text-slate-800 dark:text-white">{business.name}</h3>
-                <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-gray-400">Founder &amp; CEO</p>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-gray-300">{business.description}</p>
               </a>
             ))}

@@ -390,7 +390,7 @@ export default async function PostPage({ params }: PageProps) {
                 </p>
                 {isSiteAuthor(post.author_name) && (
                   <p className="text-xs text-gray-500 leading-relaxed mt-3">
-                    Founder{' '}
+                    Mengelola{' '}
                     {AUTHOR_BUSINESSES.map((business, index) => (
                       <span key={business.id}>
                         {index > 0 && ' dan '}
