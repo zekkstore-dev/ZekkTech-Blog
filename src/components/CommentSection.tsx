@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { formatDate } from '@/lib/utils';
 import { Turnstile, TurnstileInstance } from '@marsidev/react-turnstile';
@@ -115,8 +116,8 @@ export default function CommentSection({ postId }: CommentSectionProps) {
   const visibleComments = showAll ? comments : comments.slice(0, 5);
 
   return (
-    <div className="comment-section mt-16 pt-10 border-t border-gray-100">
-      <h3 className="text-2xl font-bold text-gray-900 mb-8">Komentar ({comments.length})</h3>
+    <div className="comment-section mt-4 sm:mt-8 pt-4 sm:pt-6 border-t border-gray-100">
+      <h3 className="text-lg sm:text-2xl font-bold text-gray-900 mb-5 sm:mb-8">Komentar ({comments.length})</h3>
 
       {/* Tampilkan Pesan Sukses / Error di bagian atas */}
       {error && (
@@ -124,12 +125,12 @@ export default function CommentSection({ postId }: CommentSectionProps) {
           <p className="font-semibold mb-1">Gagal mengirim komentar</p>
           <p>{error}</p>
           {isSubscribeError && (
-            <a
+            <Link
               href="/#subscribe"
               className="inline-flex items-center gap-1.5 mt-3 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-xs font-bold rounded-lg transition-colors"
             >
               Subscribe Sekarang &rarr;
-            </a>
+            </Link>
           )}
         </div>
       )}
@@ -160,7 +161,7 @@ export default function CommentSection({ postId }: CommentSectionProps) {
                   <span className="text-xs text-gray-400 font-medium">{formatDate(comment.created_at)}</span>
                 </div>
               </div>
-              <p className="text-gray-700 text-[15px] leading-relaxed whitespace-pre-wrap pl-13">
+              <p className="text-gray-700 text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap pl-0 sm:pl-13 break-words">
                 {comment.content}
               </p>
             </div>
@@ -178,8 +179,8 @@ export default function CommentSection({ postId }: CommentSectionProps) {
       )}
 
       {/* Form Pindah ke Bawah */}
-      <form onSubmit={handleSubmit} className="comment-form mb-12 bg-gray-50 p-6 sm:p-8 rounded-2xl transition-colors duration-300">
-        <h4 className="text-lg font-semibold text-gray-800 mb-4">Tinggalkan Komentar</h4>
+      <form onSubmit={handleSubmit} className="comment-form mb-4 sm:mb-8 bg-gray-50 p-4 sm:p-8 rounded-2xl transition-colors duration-300">
+        <h4 className="text-base sm:text-lg font-semibold text-gray-800 mb-4">Tinggalkan Komentar</h4>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
           <div>

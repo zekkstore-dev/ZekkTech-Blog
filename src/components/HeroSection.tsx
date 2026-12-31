@@ -15,10 +15,10 @@ export default function HeroSection() {
         }}
       />
 
-      <div className="relative max-w-[1440px] mx-auto px-6 lg:px-24 pt-4 sm:pt-8 lg:pt-16 pb-8 lg:pb-10 lg:min-h-[calc(100vh-86px)] flex flex-col">
+      <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-24 pt-4 sm:pt-8 lg:pt-16 pb-8 lg:pb-10 lg:min-h-[calc(100vh-86px)] flex flex-col">
         <div className="flex flex-col lg:flex-row items-center lg:items-center gap-3 sm:gap-5 lg:gap-10 flex-1">
           {/* Ilustrasi karakter di atas (Mobile & Tablet — sudah di-trim tanpa whitespace berlebih) */}
-          <div className="block lg:hidden w-full max-w-[260px] sm:max-w-[340px] mx-auto">
+          <div className="block lg:hidden w-full max-w-[210px] min-[380px]:max-w-[250px] sm:max-w-[340px] mx-auto">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/person-learn-coding.webp"
@@ -33,7 +33,7 @@ export default function HeroSection() {
           {/* Konten kiri (Desktop) / bawah gambar (Mobile) */}
           <div className="relative flex-1 w-full max-w-[742px] pt-0 lg:py-8">
             <div className="mb-4 sm:mb-6">
-              <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white leading-[1.2] sm:leading-[1.15] tracking-tight mb-3 sm:mb-5">
+              <h1 className="text-[clamp(1.25rem,5.8vw,1.75rem)] sm:text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white leading-[1.22] sm:leading-[1.15] tracking-tight mb-3 sm:mb-5">
                 Hello World!,{' '}
                 <br />
                 <span className="lg:text-[40px]">I&apos;m Zakaria Mujur Prasetyo </span>
@@ -49,7 +49,7 @@ export default function HeroSection() {
                   preset="fade-in-blur"
                   speedReveal={1.1}
                   speedSegment={0.3}
-                  className="text-[13px] sm:text-[16px] text-gray-600 dark:text-gray-300 leading-relaxed max-w-[580px] font-bold"
+                  className="text-[clamp(12px,3.4vw,14px)] sm:text-[16px] text-gray-600 dark:text-gray-300 leading-relaxed max-w-[580px] font-bold"
                 >
                   Di sini aku bakal share tentang teknologi, tips, trik, proyek,
                   dan tutorial seru lainnya! Yuk mulai baca dan jangan ketinggalan artikel terbaru!

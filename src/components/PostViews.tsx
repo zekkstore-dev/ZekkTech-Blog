@@ -3,7 +3,13 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 
-export default function PostViews({ postId, initialViews }: { postId: string; initialViews?: number }) {
+interface PostViewsProps {
+  postId: string;
+  initialViews?: number;
+  variant?: 'hero' | 'light' | 'inline';
+}
+
+export default function PostViews({ postId, initialViews, variant = 'inline' }: PostViewsProps) {
   const [views, setViews] = useState<number | null>(initialViews ?? null);
 
   useEffect(() => {
@@ -46,14 +52,58 @@ export default function PostViews({ postId, initialViews }: { postId: string; in
 
   if (views == null) return null;
 
+  const formattedViews = views.toLocaleString('id-ID');
+
+  if (variant === 'hero' || variant === 'light') {
+    const pillClass =
+      variant === 'hero'
+        ? 'bg-white/15 text-white/95 border border-white/20 backdrop-blur-sm'
+        : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 border border-gray-200/80 dark:border-slate-700';
+
+    return (
+      <span
+        className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-full px-1.5 py-0.5 text-[clamp(9.5px,2.5vw,11px)] font-medium leading-none tabular-nums ${pillClass}`}
+        title={`${formattedViews} kali dilihat`}
+      >
+        <svg
+          className="w-[11px] h-[11px] sm:w-3 sm:h-3 shrink-0 opacity-85"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span>{formattedViews}</span>
+        <span className="opacity-80">views</span>
+      </span>
+    );
+  }
+
   return (
-    <span className="flex items-center gap-1">
-      <span>•</span>
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-        <circle cx="12" cy="12" r="3"/>
+    <span
+      className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 tabular-nums"
+      title={`${formattedViews} kali dilihat`}
+    >
+      <span aria-hidden="true" className="opacity-60">•</span>
+      <svg
+        className="w-[11px] h-[11px] sm:w-3 sm:h-3 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
       </svg>
-      {views.toLocaleString('id-ID')} Views
+      <span>{formattedViews} views</span>
     </span>
   );
 }

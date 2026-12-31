@@ -208,46 +208,50 @@ export default async function PostPage({ params }: PageProps) {
             className="absolute inset-0 w-full h-full object-cover"
             fallback={<div className="absolute inset-0 bg-gradient-to-br from-slate-800 via-blue-950 to-slate-900" />}
           />
-          {/* overlay gradasi hitam transparan dari bawah ke atas */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
+          {/* overlay gradasi hitam transparan dari bawah ke atas — cukup kontras di mobile & desktop */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 to-black/20" />
 
           {/* konten teks di atas gambar */}
-          <div className="relative max-w-5xl mx-auto px-6 py-16 sm:py-20 flex flex-col justify-end min-h-[380px] sm:min-h-[420px]">
+          <div className="relative max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-6 sm:py-16 lg:py-20 flex flex-col justify-end min-h-[240px] min-[380px]:min-h-[280px] sm:min-h-[360px] lg:min-h-[420px]">
             {/* pill kategori — biru */}
-            <div className="mb-4 flex flex-wrap gap-2">
+            <div className="mb-2.5 sm:mb-4 flex flex-wrap gap-1.5 sm:gap-2">
               {categories.map(cat => (
                 <Link
                   key={cat}
                   href={`/category/${slugifyCategory(cat)}`}
-                  className="inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/80 backdrop-blur-sm text-white border border-blue-400/60 hover:bg-blue-600/90 transition-colors"
+                  className="inline-flex px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[clamp(10px,2.6vw,12px)] font-semibold bg-blue-500/85 backdrop-blur-sm text-white border border-blue-400/60 hover:bg-blue-600/90 transition-colors whitespace-nowrap"
                 >
                   #{cat}
                 </Link>
               ))}
             </div>
 
-            {/* judul artikel */}
-            <h1 className="text-2xl sm:text-3xl lg:text-[38px] font-extrabold text-white leading-tight mb-5 drop-shadow-md">
+            {/* judul artikel — fluid scale mengikuti lebar layar */}
+            <h1 className="text-[clamp(1.125rem,5.2vw,1.625rem)] sm:text-3xl lg:text-[38px] font-extrabold text-white leading-[1.28] sm:leading-tight mb-3 sm:mb-5 drop-shadow-md break-words">
               {post.title}
             </h1>
 
             {/* info penulis + views */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
               {/* foto profil atau inisial */}
               {authorAvatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={authorAvatar} alt={post.author_name} className="w-10 h-10 rounded-full object-cover border-2 border-white/50 shrink-0" />
+                <img src={authorAvatar} alt={post.author_name} className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-white/50 shrink-0" />
               ) : (
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-indigo-600 flex items-center justify-center text-white text-sm font-bold shrink-0">
+                <div className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-blue-400 to-indigo-600 flex items-center justify-center text-white text-xs sm:text-sm font-bold shrink-0">
                   {post.author_name.charAt(0).toUpperCase()}
                 </div>
               )}
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-white">{post.author_name}</p>
-                <p className="text-xs text-white/70 flex items-center gap-1.5">
-                  {formatDate(post.created_at)} • {post.reading_time} Menit Dibaca
-                  <PostViews postId={post.id} initialViews={post.views} />
-                </p>
+              <div className="flex-1 min-w-0">
+                <p className="text-[clamp(12px,3.3vw,14px)] font-semibold text-white leading-snug truncate">{post.author_name}</p>
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[clamp(10px,2.7vw,12px)] text-white/80 leading-tight">
+                  <span className="whitespace-nowrap">{formatDate(post.created_at)}</span>
+                  <span aria-hidden="true" className="text-white/45">•</span>
+                  <span className="whitespace-nowrap">
+                    {post.reading_time} menit<span className="hidden min-[380px]:inline"> baca</span>
+                  </span>
+                  <PostViews postId={post.id} initialViews={post.views} variant="hero" />
+                </div>
               </div>
             </div>
           </div>
@@ -255,37 +259,41 @@ export default async function PostPage({ params }: PageProps) {
       ) : (
         /* fallback tanpa cover — tampilan biasa */
         <div className="post-hero bg-white border-b border-gray-100 transition-colors duration-300">
-          <div className="max-w-5xl mx-auto px-6 py-10 sm:py-14">
-            <div className="mb-4 flex flex-wrap gap-2">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-7 sm:py-14">
+            <div className="mb-2.5 sm:mb-4 flex flex-wrap gap-1.5 sm:gap-2">
               {categories.map(cat => (
                 <Link
                   key={cat}
                   href={`/category/${slugifyCategory(cat)}`}
-                  className="inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-600 border border-blue-100 hover:bg-blue-100 transition-colors"
+                  className="inline-flex px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[clamp(10px,2.6vw,12px)] font-semibold bg-blue-50 text-blue-600 border border-blue-100 hover:bg-blue-100 transition-colors whitespace-nowrap"
                 >
                   #{cat}
                 </Link>
               ))}
             </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-[38px] font-extrabold text-gray-900 leading-tight mb-6">
+            <h1 className="text-[clamp(1.125rem,5.2vw,1.625rem)] sm:text-3xl lg:text-[38px] font-extrabold text-gray-900 leading-[1.28] sm:leading-tight mb-4 sm:mb-6 break-words">
               {post.title}
             </h1>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2.5 sm:gap-4">
               {/* foto profil atau inisial */}
               {authorAvatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={authorAvatar} alt={post.author_name} className="w-11 h-11 rounded-full object-cover border-2 border-blue-100 shrink-0" />
+                <img src={authorAvatar} alt={post.author_name} className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 sm:w-11 sm:h-11 rounded-full object-cover border-2 border-blue-100 shrink-0" />
               ) : (
-                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-blue-400 to-indigo-600 flex items-center justify-center text-white text-sm font-bold shrink-0">
+                <div className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-blue-400 to-indigo-600 flex items-center justify-center text-white text-xs sm:text-sm font-bold shrink-0">
                   {post.author_name.charAt(0).toUpperCase()}
                 </div>
               )}
-              <div>
-                <p className="author-name text-sm font-semibold text-gray-800">{post.author_name}</p>
-                <p className="author-meta text-xs text-gray-400 flex items-center gap-1.5">
-                  {formatDate(post.created_at)} • {post.reading_time} Menit Dibaca
-                  <PostViews postId={post.id} initialViews={post.views} />
-                </p>
+              <div className="flex-1 min-w-0">
+                <p className="author-name text-[clamp(12px,3.3vw,14px)] font-semibold text-gray-800 leading-snug truncate">{post.author_name}</p>
+                <div className="author-meta mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[clamp(10px,2.7vw,12px)] text-gray-500 leading-tight">
+                  <span className="whitespace-nowrap">{formatDate(post.created_at)}</span>
+                  <span aria-hidden="true" className="opacity-50">•</span>
+                  <span className="whitespace-nowrap">
+                    {post.reading_time} menit<span className="hidden min-[380px]:inline"> baca</span>
+                  </span>
+                  <PostViews postId={post.id} initialViews={post.views} variant="light" />
+                </div>
               </div>
             </div>
           </div>
@@ -293,36 +301,36 @@ export default async function PostPage({ params }: PageProps) {
       )}
 
       {/* layout utama: konten kiri + sidebar kanan sticky */}
-      <div className="max-w-5xl mx-auto px-6 py-8 sm:py-12">
-        <div className="flex flex-col lg:flex-row gap-8">
+      <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-5 sm:py-12">
+        <div className="flex flex-col lg:flex-row gap-5 sm:gap-8">
 
           {/* konten utama artikel — di kiri */}
           <article className="flex-1 min-w-0 order-1">
             {/* isi artikel dari markdown */}
-            <div className="post-content-card bg-white rounded-2xl border border-gray-100 p-6 sm:p-8 lg:p-10 shadow-sm mb-8 transition-colors duration-300">
-              <div className="prose prose-lg prose-gray max-w-none prose-headings:font-bold prose-a:text-blue-600 hover:prose-a:text-blue-500 prose-img:rounded-xl prose-blockquote:border-blue-400 prose-blockquote:bg-blue-50/50 prose-blockquote:rounded-r-xl prose-blockquote:py-1 overflow-x-hidden">
+            <div className="post-content-card bg-white rounded-2xl border border-gray-100 p-4 min-[380px]:p-5 sm:p-8 lg:p-10 shadow-sm mb-6 sm:mb-8 transition-colors duration-300">
+              <div className="prose prose-sm min-[380px]:prose-base lg:prose-lg prose-gray max-w-none prose-headings:font-bold prose-a:text-blue-600 hover:prose-a:text-blue-500 prose-img:rounded-xl prose-blockquote:border-blue-400 prose-blockquote:bg-blue-50/50 prose-blockquote:rounded-r-xl prose-blockquote:py-1 overflow-x-hidden break-words">
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
                   rehypePlugins={[rehypeRaw]}
                   components={{
                     // Demote headings to ensure single h1 on page and correct hierarchical flow
                     h1: ({ node, ...props }) => (
-                      <h2 {...props} className="text-2xl font-bold mt-6 mb-3 text-gray-900 dark:text-white" />
+                      <h2 {...props} className="text-lg sm:text-2xl font-bold mt-5 sm:mt-6 mb-2.5 sm:mb-3 text-gray-900 dark:text-white leading-snug" />
                     ),
                     h2: ({ node, ...props }) => (
-                      <h3 {...props} className="text-xl font-bold mt-5 mb-2.5 text-gray-800 dark:text-gray-100" />
+                      <h3 {...props} className="text-base sm:text-xl font-bold mt-4 sm:mt-5 mb-2 sm:mb-2.5 text-gray-800 dark:text-gray-100 leading-snug" />
                     ),
                     h3: ({ node, ...props }) => (
-                      <h4 {...props} className="text-lg font-bold mt-4 mb-2 text-gray-800 dark:text-gray-200" />
+                      <h4 {...props} className="text-[15px] sm:text-lg font-bold mt-3.5 sm:mt-4 mb-1.5 sm:mb-2 text-gray-800 dark:text-gray-200 leading-snug" />
                     ),
                     h4: ({ node, ...props }) => (
-                      <h5 {...props} className="text-base font-bold mt-3 mb-1.5 text-gray-700 dark:text-gray-300" />
+                      <h5 {...props} className="text-sm sm:text-base font-bold mt-3 mb-1.5 text-gray-700 dark:text-gray-300" />
                     ),
                     h5: ({ node, ...props }) => (
-                      <h6 {...props} className="text-sm font-bold mt-3 mb-1.5 text-gray-600 dark:text-gray-400" />
+                      <h6 {...props} className="text-xs sm:text-sm font-bold mt-3 mb-1.5 text-gray-600 dark:text-gray-400" />
                     ),
                     h6: ({ node, ...props }) => (
-                      <h6 {...props} className="text-xs font-bold mt-3 mb-1.5 text-gray-500 dark:text-gray-500 uppercase tracking-wider" />
+                      <h6 {...props} className="text-[11px] sm:text-xs font-bold mt-3 mb-1.5 text-gray-500 dark:text-gray-500 uppercase tracking-wider" />
                     ),
                     ol: ({ node, ...props }) => (
                       <ol {...props} style={{ listStyleType: 'decimal', paddingLeft: '1.75rem', margin: '0.75rem 0', ...(props.style as React.CSSProperties) }} />
@@ -355,7 +363,7 @@ export default async function PostPage({ params }: PageProps) {
             </div>
 
             {/* seksi komentar */}
-            <div className="comment-section-wrapper bg-white rounded-2xl border border-gray-100 p-6 sm:p-8 shadow-sm transition-colors duration-300">
+            <div className="comment-section-wrapper bg-white rounded-2xl border border-gray-100 p-4 sm:p-8 shadow-sm transition-colors duration-300">
               <CommentSection postId={post.id} />
             </div>
           </article>
