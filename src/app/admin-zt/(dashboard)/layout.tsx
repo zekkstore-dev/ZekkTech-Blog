@@ -2,22 +2,18 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import AdminThemeToggle from './AdminThemeToggle';
+import AdminLogoutButton from './AdminLogoutButton';
 import AdminNav from './AdminNav';
+import { getAdminUser } from '@/lib/auth/admin';
 
 async function checkAuth() {
-  try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    if (!supabaseUrl || supabaseUrl.includes('your-project')) {
-      // Supabase not configured — allow access for demo
-      return true;
-    }
-    const { createServerSupabaseClient } = await import('@/lib/supabase/server');
-    const supabase = await createServerSupabaseClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    return !!user;
-  } catch {
-    return false;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!supabaseUrl || supabaseUrl.includes('your-project')) {
+    // Supabase not configured — allow access for local demo
+    return true;
   }
+  const user = await getAdminUser();
+  return Boolean(user);
 }
 
 export default async function AdminLayout({
@@ -45,9 +41,10 @@ export default async function AdminLayout({
           <div className="flex items-center gap-3">
             <AdminThemeToggle />
             {/* Fix: arahkan ke /blog bukan / agar tidak trigger redirect loop dari middleware */}
-            <Link href="/blog" className="admin-back-link text-sm text-gray-500 hover:text-blue-500 transition-colors">
+            <Link href="/blog" className="admin-back-link text-sm text-gray-500 hover:text-blue-500 transition-colors hidden sm:inline">
               ← Lihat Blog
             </Link>
+            <AdminLogoutButton />
           </div>
         </div>
       </header>

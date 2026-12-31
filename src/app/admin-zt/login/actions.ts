@@ -1,99 +1,178 @@
 'use server';
 
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createAdminSupabaseClient } from '@/lib/supabase/admin';
+import { isAdminUser } from '@/lib/auth/admin';
+import {
+  checkAndRecordRateLimit,
+  clearRateLimit,
+  extractClientIp,
+  verifyTurnstileToken,
+} from '@/lib/rate-limit';
 
-/**
- * Rate limiter berbasis Supabase.
- * Di serverless (Netlify), Map in-memory tidak persistent antar request —
- * jadi kita harus pakai database untuk menyimpan percobaan login.
- * 
- * Menggunakan tabel `login_attempts` di Supabase untuk tracking.
- * Fallback: kalau tabel belum ada, skip rate limit (tetap login).
- */
-const MAX_ATTEMPTS = 5;
-const WINDOW_MINUTES = 15;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 menit
+const MAX_ATTEMPTS_PER_PAIR = 5; // Maks 5 gagal per (IP + email) dalam 15 menit
+const MAX_ATTEMPTS_PER_IP = 12; // Maks 12 percobaan per IP dalam 15 menit
 
-async function checkRateLimit(email: string): Promise<boolean> {
-  try {
-    const supabase = await createServerSupabaseClient();
-    const windowStart = new Date(Date.now() - WINDOW_MINUTES * 60 * 1000).toISOString();
+async function checkLegacyLoginAttempts(email: string, ip: string): Promise<boolean> {
+  const admin = createAdminSupabaseClient();
+  if (!admin) return true;
 
-    const { count, error } = await supabase
-      .from('login_attempts')
-      .select('*', { count: 'exact', head: true })
-      .eq('email', email.toLowerCase())
-      .gte('attempted_at', windowStart);
+  const windowStart = new Date(Date.now() - LOGIN_WINDOW_MS).toISOString();
+  const normalizedEmail = email.toLowerCase();
 
-    // Kalo tabel belum ada atau error, skip rate limit — jangan block user
-    if (error) {
-      console.warn('[Rate Limit] Tabel login_attempts belum ada, skip rate limiting:', error.message);
-      return true;
-    }
+  // Coba cek berdasarkan (email + ip) jika kolom ip_address sudah dimigrasi
+  const { count, error } = await admin
+    .from('login_attempts')
+    .select('id', { count: 'exact', head: true })
+    .eq('email', normalizedEmail)
+    .eq('ip_address', ip)
+    .gte('attempted_at', windowStart);
 
-    return (count || 0) < MAX_ATTEMPTS;
-  } catch {
-    // Fallback: kalau gagal cek, tetap izinkan login
-    return true;
+  if (!error) {
+    return (count ?? 0) < MAX_ATTEMPTS_PER_PAIR;
+  }
+
+  // Fallback sementara sebelum SQL migrasi menambah kolom ip_address
+  const { count: fallbackCount, error: fallbackError } = await admin
+    .from('login_attempts')
+    .select('id', { count: 'exact', head: true })
+    .eq('email', normalizedEmail)
+    .gte('attempted_at', windowStart);
+
+  if (fallbackError) return true;
+  return (fallbackCount ?? 0) < MAX_ATTEMPTS_PER_PAIR;
+}
+
+async function recordLegacyLoginAttempt(email: string, ip: string): Promise<void> {
+  const admin = createAdminSupabaseClient();
+  if (!admin) return;
+  const normalizedEmail = email.toLowerCase();
+
+  const { error } = await admin
+    .from('login_attempts')
+    .insert([{ email: normalizedEmail, ip_address: ip }]);
+
+  if (error) {
+    // Fallback bila kolom ip_address belum dimigrasi
+    await admin.from('login_attempts').insert([{ email: normalizedEmail }]);
   }
 }
 
-async function recordLoginAttempt(email: string): Promise<void> {
-  try {
-    const supabase = await createServerSupabaseClient();
-    await supabase
-      .from('login_attempts')
-      .insert([{ email: email.toLowerCase() }]);
-  } catch {
-    // Kalo gagal record, lanjut aja — jangan block flow login
-  }
-}
+async function clearLegacyLoginAttempts(email: string, ip: string): Promise<void> {
+  const admin = createAdminSupabaseClient();
+  if (!admin) return;
+  const normalizedEmail = email.toLowerCase();
 
-async function clearLoginAttempts(email: string): Promise<void> {
-  try {
-    const supabase = await createServerSupabaseClient();
-    await supabase
-      .from('login_attempts')
-      .delete()
-      .eq('email', email.toLowerCase());
-  } catch {
-    // Kalo gagal hapus, lanjut aja
+  const { error } = await admin
+    .from('login_attempts')
+    .delete()
+    .eq('email', normalizedEmail)
+    .eq('ip_address', ip);
+
+  if (error) {
+    await admin.from('login_attempts').delete().eq('email', normalizedEmail);
   }
 }
 
 export type LoginState = {
   error?: string;
   success?: boolean;
+  attemptId?: number;
 };
 
-export async function loginAction(prevState: LoginState, formData: FormData): Promise<LoginState> {
-  const email = formData.get('email') as string;
-  const password = formData.get('password') as string;
+export async function loginAction(
+  prevState: LoginState,
+  formData: FormData
+): Promise<LoginState> {
+  const attemptId = (prevState.attemptId ?? 0) + 1;
+  const email = String(formData.get('email') || '').trim().toLowerCase();
+  const password = String(formData.get('password') || '');
+  const turnstileToken = String(formData.get('turnstileToken') || '');
 
   if (!email || !password) {
-    return { error: 'Email dan password wajib diisi' };
+    return { error: 'Email dan password wajib diisi.', attemptId };
   }
 
-  // cek jatah login dari database
-  const isAllowed = await checkRateLimit(email);
-  if (!isAllowed) {
-    return { error: 'Terlalu banyak percobaan. Silakan coba lagi dalam 15 menit.' };
+  const reqHeaders = await headers();
+  const clientIp = extractClientIp(reqHeaders);
+
+  // 1. Validasi Cloudflare Turnstile
+  const turnstile = await verifyTurnstileToken(turnstileToken, clientIp);
+  if (!turnstile.ok) {
+    return { error: turnstile.error || 'Verifikasi keamanan gagal.', attemptId };
   }
 
-  // catat percobaan login sebelum validasi
-  await recordLoginAttempt(email);
+  // 2. Dual rate limiting server-side via service_role (IP global + pasangan IP:email)
+  // Mencegah brute force sekaligus mencegah attacker mengunci email admin dari IP lain
+  const ipRate = await checkAndRecordRateLimit({
+    scope: 'admin_login_ip',
+    identifier: clientIp,
+    limit: MAX_ATTEMPTS_PER_IP,
+    windowMs: LOGIN_WINDOW_MS,
+  });
+  if (!ipRate.allowed) {
+    const mins = Math.max(1, Math.ceil(ipRate.retryAfterSeconds / 60));
+    return {
+      error: `Terlalu banyak percobaan login dari jaringan ini. Coba lagi dalam ${mins} menit.`,
+      attemptId,
+    };
+  }
 
+  const pairKey = `${clientIp}:${email}`;
+  const pairRate = await checkAndRecordRateLimit({
+    scope: 'admin_login_pair',
+    identifier: pairKey,
+    limit: MAX_ATTEMPTS_PER_PAIR,
+    windowMs: LOGIN_WINDOW_MS,
+  });
+  const legacyAllowed = await checkLegacyLoginAttempts(email, clientIp);
+
+  if (!pairRate.allowed || !legacyAllowed) {
+    return {
+      error: 'Terlalu banyak percobaan gagal untuk akun ini. Silakan coba lagi dalam 15 menit.',
+      attemptId,
+    };
+  }
+
+  await recordLegacyLoginAttempt(email, clientIp);
+
+  // 3. Autentikasi Supabase Auth + verifikasi ketat solo-admin allowlist
   const supabase = await createServerSupabaseClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
 
-  if (error) {
-    return { error: error.message };
+  if (error || !data?.user) {
+    return { error: 'Email atau password salah.', attemptId };
   }
 
-  // hapus record percobaan kl dia sukses masuk
-  await clearLoginAttempts(email);
+  if (!isAdminUser(data.user)) {
+    await supabase.auth.signOut();
+    return {
+      error: 'Akun ini tidak terdaftar sebagai admin ZekkTech.',
+      attemptId,
+    };
+  }
 
-  return { success: true };
+  // 4. Bersihkan counter percobaan gagal untuk pasangan IP:email ini
+  await Promise.allSettled([
+    clearRateLimit('admin_login_pair', pairKey),
+    clearLegacyLoginAttempts(email, clientIp),
+  ]);
+
+  return { success: true, attemptId };
+}
+
+export async function logoutAction(): Promise<void> {
+  try {
+    const supabase = await createServerSupabaseClient();
+    await supabase.auth.signOut();
+  } catch {
+    // Tetap redirect ke halaman login meski sesi sudah habis
+  }
+  redirect('/admin-zt/login');
 }

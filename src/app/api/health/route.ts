@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/auth/admin';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { checkR2Connection } from '@/lib/r2/client';
 
@@ -8,23 +9,8 @@ import { checkR2Connection } from '@/lib/r2/client';
  * HANYA bisa diakses Admin (sesi aktif) — informasi infrastruktur sensitif.
  */
 export async function GET() {
-  // Pastikan cuma admin yang bisa akses endpoint ini
-  try {
-    const supabase = await createServerSupabaseClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Unauthorized — hanya admin yang dapat mengakses health check.' },
-        { status: 401 }
-      );
-    }
-  } catch {
-    return NextResponse.json(
-      { error: 'Unauthorized — gagal memvalidasi sesi.' },
-      { status: 401 }
-    );
-  }
+  const { errorResponse } = await requireAdminApi();
+  if (errorResponse) return errorResponse;
 
   const results = {
     timestamp: new Date().toISOString(),

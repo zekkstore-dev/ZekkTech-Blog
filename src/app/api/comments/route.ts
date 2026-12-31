@@ -1,8 +1,17 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
+import {
+  checkAndRecordRateLimit,
+  extractClientIp,
+  verifyTurnstileToken,
+} from '@/lib/rate-limit';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const COMMENT_LIMIT_PER_WINDOW = 5;
+const COMMENT_WINDOW_MS = 10 * 60 * 1000; // 10 menit
 
 export async function POST(req: Request) {
   try {
@@ -14,9 +23,9 @@ export async function POST(req: Request) {
     const token = typeof body?.token === 'string' ? body.token : '';
     const normalizedEmail = rawEmail.trim().toLowerCase();
 
-    if (!postId || !name || !normalizedEmail || !content) {
+    if (!postId || !UUID_REGEX.test(postId) || !name || !normalizedEmail || !content) {
       return NextResponse.json(
-        { error: 'Nama, email, dan komentar wajib diisi.' },
+        { error: 'Nama, email, dan komentar wajib diisi dengan benar.' },
         { status: 400 }
       );
     }
@@ -28,61 +37,71 @@ export async function POST(req: Request) {
       );
     }
 
-    // Validasi Cloudflare Turnstile jika secret key dikonfigurasi
-    const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
-    if (turnstileSecret) {
-      if (!token) {
-        return NextResponse.json(
-          { error: 'Verifikasi keamanan (Turnstile) belum selesai.' },
-          { status: 400 }
-        );
-      }
+    const clientIp = extractClientIp(req.headers);
 
-      const verifyFormData = new URLSearchParams();
-      verifyFormData.append('secret', turnstileSecret);
-      verifyFormData.append('response', token);
+    // 1. Validasi Cloudflare Turnstile
+    const turnstile = await verifyTurnstileToken(token, clientIp);
+    if (!turnstile.ok) {
+      return NextResponse.json(
+        { error: turnstile.error || 'Verifikasi keamanan gagal.' },
+        { status: turnstile.status || 403 }
+      );
+    }
 
-      const verifyRes = await fetch(
-        'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+    // 2. IP Rate Limiting server-side (maks 5 komentar / 10 menit per IP)
+    const rate = await checkAndRecordRateLimit({
+      scope: 'comments_ip',
+      identifier: clientIp,
+      limit: COMMENT_LIMIT_PER_WINDOW,
+      windowMs: COMMENT_WINDOW_MS,
+    });
+
+    if (!rate.allowed) {
+      return NextResponse.json(
         {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          body: verifyFormData.toString(),
+          error: `Terlalu banyak pengiriman komentar. Silakan coba lagi dalam ${Math.max(1, Math.ceil(rate.retryAfterSeconds / 60))} menit.`,
+        },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(rate.retryAfterSeconds) },
         }
       );
-
-      const verifyData = await verifyRes.json();
-
-      if (!verifyData.success) {
-        return NextResponse.json(
-          { error: 'Verifikasi keamanan gagal. Silakan muat ulang captcha lalu coba lagi.' },
-          { status: 403 }
-        );
-      }
     }
 
     const admin = createAdminSupabaseClient();
     const supabase = admin ?? (await createServerSupabaseClient());
 
-    // Pastikan email tercatat di daftar subscribers (case-insensitive via admin client
-    // agar tidak terhalang RLS anon). Jika belum terdaftar, daftarkan otomatis saat berkomentar.
-    let existingSubscriber = false;
+    // Pastikan artikel tujuan ada dan berstatus published
+    const { data: post } = await supabase
+      .from('posts')
+      .select('id, published')
+      .eq('id', postId)
+      .maybeSingle();
+
+    if (!post || !post.published) {
+      return NextResponse.json(
+        { error: 'Artikel tidak ditemukan.' },
+        { status: 404 }
+      );
+    }
+
+    // Pastikan email tercatat di daftar subscribers (case-insensitive via admin client).
+    // Jika belum terdaftar, daftarkan otomatis saat berkomentar.
+    let existingSubscriber: { id: string; status?: string | null } | null = null;
     if (admin) {
       const { data: subscriber } = await admin
         .from('subscribers')
-        .select('id')
+        .select('id, status')
         .ilike('email', normalizedEmail)
         .limit(1)
         .maybeSingle();
-      existingSubscriber = Boolean(subscriber);
+      existingSubscriber = subscriber;
     }
 
     if (!existingSubscriber) {
       const { error: subscribeError } = await supabase
         .from('subscribers')
-        .insert([{ email: normalizedEmail }]);
+        .insert([{ email: normalizedEmail, status: 'active' }]);
 
       if (subscribeError && subscribeError.code !== '23505') {
         console.error('Auto-subscribe on comment error:', subscribeError);
@@ -96,7 +115,7 @@ export async function POST(req: Request) {
       }
     }
 
-    // Simpan komentar untuk dimoderasi admin
+    // Simpan komentar untuk dimoderasi admin (selalu is_approved: false dari publik)
     const { error: commentError } = await supabase
       .from('comments')
       .insert([

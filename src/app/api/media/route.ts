@@ -1,20 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { requireAdminApi } from '@/lib/auth/admin';
 import { listR2Files, deleteFromR2, getFromR2, uploadToR2 } from '@/lib/r2/storage';
 import { getR2PublicUrl } from '@/lib/r2/client';
 import { deriveCompanionOgKey } from '@/lib/thumbnails';
 import { generateOgJpegBuffer } from '@/lib/thumbnails-server';
-
-/**
- * Middleware cek autentikasi admin
- */
-async function requireAdmin() {
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error('Unauthorized');
-}
 
 /**
  * GET /api/media
@@ -22,7 +11,8 @@ async function requireAdmin() {
  */
 export async function GET(request: NextRequest) {
   try {
-    await requireAdmin();
+    const { errorResponse } = await requireAdminApi();
+    if (errorResponse) return errorResponse;
 
     const { searchParams } = new URL(request.url);
     const prefix = searchParams.get('prefix') ?? undefined;
@@ -67,7 +57,8 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    await requireAdmin();
+    const { errorResponse } = await requireAdminApi();
+    if (errorResponse) return errorResponse;
 
     const body = await request.json();
     const action = body?.action as string | undefined;
@@ -111,7 +102,8 @@ export async function POST(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
-    await requireAdmin();
+    const { errorResponse } = await requireAdminApi();
+    if (errorResponse) return errorResponse;
 
     const body = await request.json();
     const key = body?.key as string | undefined;

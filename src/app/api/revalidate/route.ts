@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { requireAdminApi } from '@/lib/auth/admin';
 
 /**
  * POST /api/revalidate
@@ -10,14 +10,8 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
  */
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const { errorResponse } = await requireAdminApi();
+    if (errorResponse) return errorResponse;
 
     const body = await request.json().catch(() => ({}));
     const paths: string[] = Array.isArray(body?.paths) ? body.paths : [];

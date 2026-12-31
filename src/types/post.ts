@@ -28,3 +28,15 @@ export interface Comment {
   created_at: string;
   updated_at: string;
 }
+
+/**
+ * Proyeksi komentar publik untuk halaman artikel — sengaja TANPA user_email
+ * agar alamat email pengomentar tidak pernah dikirim ke browser pengunjung.
+ */
+export interface PublicComment {
+  id: string;
+  post_id: string;
+  user_name: string;
+  content: string;
+  created_at: string;
+}

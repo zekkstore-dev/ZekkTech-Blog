@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { CheckCircle2, Mail } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
 import { formatDate } from '@/lib/utils';
 import { Turnstile, TurnstileInstance } from '@marsidev/react-turnstile';
 import {
@@ -11,23 +10,23 @@ import {
   useIsSubscribed,
   useSubscribedEmail,
 } from '@/lib/subscribe-client';
-import type { Comment } from '@/types/post';
+import type { PublicComment } from '@/types/post';
 
 interface CommentSectionProps {
   postId: string;
+  initialComments?: PublicComment[];
 }
 
-export default function CommentSection({ postId }: CommentSectionProps) {
+export default function CommentSection({ postId, initialComments = [] }: CommentSectionProps) {
   const isSubscribed = useIsSubscribed();
   const savedSubscribedEmail = useSubscribedEmail();
 
-  const [comments, setComments] = useState<Comment[]>([]);
+  const comments = initialComments;
   const [name, setName] = useState('');
   const [emailInput, setEmailInput] = useState('');
   const [emailTouched, setEmailTouched] = useState(false);
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(false);
-  const [fetching, setFetching] = useState(true);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isSubscribeError, setIsSubscribeError] = useState(false);
@@ -35,35 +34,10 @@ export default function CommentSection({ postId }: CommentSectionProps) {
   const [token, setToken] = useState<string>('');
 
   const turnstileRef = useRef<TurnstileInstance>(null);
-  const supabase = createClient();
 
   const hasTurnstile = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
   // Gunakan email tersimpan dari status subscribe selama user belum mengetik manual
   const effectiveEmail = emailTouched ? emailInput : (emailInput || savedSubscribedEmail);
-
-  useEffect(() => {
-    async function fetchComments() {
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      if (!supabaseUrl || supabaseUrl.includes('your-project')) {
-        setFetching(false);
-        return;
-      }
-
-      const { data, error: fetchError } = await supabase
-        .from('comments')
-        .select('*')
-        .eq('post_id', postId)
-        .eq('is_approved', true)
-        .order('created_at', { ascending: false });
-
-      if (!fetchError && data) {
-        setComments(data as Comment[]);
-      }
-      setFetching(false);
-    }
-    void fetchComments();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [postId]); // intentionally exclude supabase — object reference changes every render
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -172,9 +146,7 @@ export default function CommentSection({ postId }: CommentSectionProps) {
       )}
 
       {/* Daftar Komentar */}
-      {fetching ? (
-        <div className="text-center text-gray-500 text-sm py-8">Memuat komentar...</div>
-      ) : comments.length === 0 ? (
+      {comments.length === 0 ? (
         <div className="text-center text-gray-500 text-sm py-6 mb-6">
           Belum ada komentar. Jadilah yang pertama berdiskusi!
         </div>

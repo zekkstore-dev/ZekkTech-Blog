@@ -15,7 +15,7 @@ import ViewTracker from '@/components/ViewTracker';
 import PostViews from '@/components/PostViews';
 import LiveClock from '@/components/LiveClock';
 import AdSlot from '@/components/AdSlot';
-import type { Post } from '@/types/post';
+import type { Post, PublicComment } from '@/types/post';
 import type { Metadata } from 'next';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -169,25 +169,44 @@ export default async function PostPage({ params }: PageProps) {
     .map((c) => c.trim())
     .filter(Boolean);
 
-  // ambil foto profil, job, dan bio dari site_settings (untuk ditampilkan di header + sidebar)
+  // ambil foto profil, job, bio dari site_settings + komentar disetujui (TANPA user_email!) di server
   let authorAvatar: string | null = null;
   let authorJob = 'Web Developer';
   let authorBio = 'Penulis aktif di ZekkTech Blog, berbagi tips dan trik dunia pemrograman.';
+  let approvedComments: PublicComment[] = [];
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     if (supabaseUrl && !supabaseUrl.includes('your-project')) {
-      const { createPublicSupabaseClient } = await import('@/lib/supabase/public');
-      const supabase = createPublicSupabaseClient();
-      const { data: settings } = await supabase
-        .from('site_settings')
-        .select('key, value')
-        .in('key', ['profile_avatar', 'profile_job', 'profile_bio']);
+      const [{ createPublicSupabaseClient }, { createAdminSupabaseClient }] = await Promise.all([
+        import('@/lib/supabase/public'),
+        import('@/lib/supabase/admin'),
+      ]);
+      const publicClient = createPublicSupabaseClient();
+      const commentsClient = createAdminSupabaseClient() ?? publicClient;
+
+      const [{ data: settings }, { data: commentRows }] = await Promise.all([
+        publicClient
+          .from('site_settings')
+          .select('key, value')
+          .in('key', ['profile_avatar', 'profile_job', 'profile_bio']),
+        commentsClient
+          .from('comments')
+          .select('id, post_id, user_name, content, created_at')
+          .eq('post_id', post.id)
+          .eq('is_approved', true)
+          .order('created_at', { ascending: false }),
+      ]);
+
       if (settings) {
         settings.forEach(s => {
           if (s.key === 'profile_avatar' && s.value) authorAvatar = s.value;
           if (s.key === 'profile_job' && s.value) authorJob = s.value;
           if (s.key === 'profile_bio' && s.value) authorBio = s.value;
         });
+      }
+
+      if (commentRows) {
+        approvedComments = commentRows as PublicComment[];
       }
     }
   } catch { /* pakai fallback default */ }
@@ -372,9 +391,9 @@ export default async function PostPage({ params }: PageProps) {
             {/* ruang iklan bawah artikel sebelum komentar (otomatis collapse 0px jika slot belum aktif) */}
             <AdSlot placement="post-bottom" />
 
-            {/* seksi komentar */}
+            {/* seksi komentar — komentar disetujui dimuat di server ISR tanpa user_email */}
             <div className="comment-section-wrapper bg-white rounded-2xl border border-gray-100 p-4 sm:p-8 shadow-sm transition-colors duration-300">
-              <CommentSection postId={post.id} />
+              <CommentSection postId={post.id} initialComments={approvedComments} />
             </div>
           </article>
 

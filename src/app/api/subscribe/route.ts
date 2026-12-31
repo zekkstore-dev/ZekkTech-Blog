@@ -1,8 +1,15 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
+import {
+  checkAndRecordRateLimit,
+  extractClientIp,
+  verifyTurnstileToken,
+} from '@/lib/rate-limit';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SUBSCRIBE_LIMIT_PER_WINDOW = 5;
+const SUBSCRIBE_WINDOW_MS = 10 * 60 * 1000; // 10 menit
 
 export async function POST(req: Request) {
   try {
@@ -18,39 +25,35 @@ export async function POST(req: Request) {
       );
     }
 
-    // Validasi Cloudflare Turnstile jika secret key dikonfigurasi
-    const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
-    if (turnstileSecret) {
-      if (!token) {
-        return NextResponse.json(
-          { error: 'Tunggu verifikasi keamanan (Turnstile) selesai terlebih dahulu.' },
-          { status: 400 }
-        );
-      }
+    const clientIp = extractClientIp(req.headers);
 
-      const verifyFormData = new URLSearchParams();
-      verifyFormData.append('secret', turnstileSecret);
-      verifyFormData.append('response', token);
+    // 1. Validasi Cloudflare Turnstile
+    const turnstile = await verifyTurnstileToken(token, clientIp);
+    if (!turnstile.ok) {
+      return NextResponse.json(
+        { error: turnstile.error || 'Verifikasi keamanan gagal.' },
+        { status: turnstile.status || 403 }
+      );
+    }
 
-      const verifyRes = await fetch(
-        'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+    // 2. IP Rate Limiting server-side (maks 5 request / 10 menit per IP)
+    const rate = await checkAndRecordRateLimit({
+      scope: 'subscribe_ip',
+      identifier: clientIp,
+      limit: SUBSCRIBE_LIMIT_PER_WINDOW,
+      windowMs: SUBSCRIBE_WINDOW_MS,
+    });
+
+    if (!rate.allowed) {
+      return NextResponse.json(
         {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          body: verifyFormData.toString(),
+          error: `Terlalu banyak percobaan pendaftaran. Silakan coba lagi dalam ${Math.max(1, Math.ceil(rate.retryAfterSeconds / 60))} menit.`,
+        },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(rate.retryAfterSeconds) },
         }
       );
-
-      const verifyData = await verifyRes.json();
-
-      if (!verifyData.success) {
-        return NextResponse.json(
-          { error: 'Verifikasi keamanan gagal. Silakan coba lagi.' },
-          { status: 403 }
-        );
-      }
     }
 
     // Gunakan admin client supaya pengecekan email eksisting tidak terhalang RLS anon
@@ -60,12 +63,28 @@ export async function POST(req: Request) {
     if (admin) {
       const { data: existing } = await admin
         .from('subscribers')
-        .select('id, email')
+        .select('id, email, status')
         .ilike('email', normalizedEmail)
         .limit(1)
         .maybeSingle();
 
       if (existing) {
+        // Jika sebelumnya sempat unsubscribe, aktifkan kembali dengan mulus
+        if (existing.status && existing.status !== 'active') {
+          await admin
+            .from('subscribers')
+            .update({ status: 'active' })
+            .eq('id', existing.id);
+
+          return NextResponse.json({
+            success: true,
+            alreadySubscribed: false,
+            reactivated: true,
+            email: normalizedEmail,
+            message: 'Selamat datang kembali! Langganan email kamu telah diaktifkan lagi.',
+          });
+        }
+
         return NextResponse.json({
           success: true,
           alreadySubscribed: true,
@@ -77,7 +96,7 @@ export async function POST(req: Request) {
 
     const { error } = await supabase
       .from('subscribers')
-      .insert([{ email: normalizedEmail }]);
+      .insert([{ email: normalizedEmail, status: 'active' }]);
 
     if (error) {
       if (error.code === '23505') {

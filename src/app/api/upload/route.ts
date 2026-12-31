@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { requireAdminApi } from '@/lib/auth/admin';
 import { uploadToR2, createStorageKey } from '@/lib/r2/storage';
 import { deriveCompanionOgKey, type UploadFolder } from '@/lib/thumbnails';
 import { generateOgJpegBuffer } from '@/lib/thumbnails-server';
@@ -25,15 +25,8 @@ const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
 
 export async function POST(request: NextRequest) {
   try {
-    // Validasi admin menggunakan getUser() (selalu cek ke server Supabase Auth)
-    const supabase = await createServerSupabaseClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const { errorResponse } = await requireAdminApi();
+    if (errorResponse) return errorResponse;
 
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
