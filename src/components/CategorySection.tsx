@@ -16,7 +16,7 @@ export default function CategorySection() {
         <SectionHeader
           title="Telusuri Kategori"
           linkText="Lihat Semua"
-          linkHref="#"
+          linkHref="/blog"
         />
 
         {/* Horizontal scroll on mobile, flex row on desktop */}

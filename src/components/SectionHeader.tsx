@@ -6,7 +6,7 @@ interface SectionHeaderProps {
   linkHref?: string;
 }
 
-export default function SectionHeader({ title, linkText = 'Semua Artikel', linkHref = '#' }: SectionHeaderProps) {
+export default function SectionHeader({ title, linkText = 'Semua Artikel', linkHref = '/blog' }: SectionHeaderProps) {
   return (
     <div className="section-header flex items-center justify-between mb-10">
       <div className="flex items-center gap-3">

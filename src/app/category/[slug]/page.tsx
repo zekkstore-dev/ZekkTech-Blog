@@ -22,7 +22,21 @@ const knownCategories: Record<string, string> = {
   template: 'Template',
   'tips-trik': 'Tips & Trik',
   funfact: 'FunFact',
+  'css-dasar': 'CSS Dasar',
+  'javascript-tingkat-dasar': 'Javascript Tingkat Dasar',
+  'react-js': 'React JS',
 };
+
+const categoryAliases: Record<string, string> = {
+  'fun-fact': 'funfact',
+  'tips-dan-trik': 'tips-trik',
+  'tips-and-trik': 'tips-trik',
+};
+
+function normalizeCategorySlug(rawSlug: string): string {
+  const clean = slugifyCategory(decodeURIComponent(rawSlug || ''));
+  return categoryAliases[clean] ?? clean;
+}
 
 export const dynamicParams = true;
 
@@ -31,10 +45,21 @@ export async function generateStaticParams(): Promise<{ slug: string }[]> {
 }
 
 function postCategories(post: Post): string[] {
-  return post.category
+  return (post.category || '')
     .split(',')
     .map((c) => c.trim())
     .filter(Boolean);
+}
+
+function matchesCategorySlug(post: Post, slug: string): boolean {
+  // Selaraskan dengan section "Pilihan Editor" di beranda (featured || tag Pilihan Editor)
+  if (slug === 'pilihan-editor' && post.featured) {
+    return true;
+  }
+  return postCategories(post).some((cat) => {
+    const catSlug = slugifyCategory(cat);
+    return catSlug === slug || categoryAliases[catSlug] === slug;
+  });
 }
 
 async function getPosts(): Promise<Post[]> {
@@ -65,16 +90,15 @@ async function getPosts(): Promise<Post[]> {
 export async function generateMetadata(
   props: { params: Promise<{ slug: string }> }
 ): Promise<Metadata> {
-  const { slug } = await props.params;
+  const { slug: rawSlug } = await props.params;
+  const slug = normalizeCategorySlug(rawSlug);
   const name = knownCategories[slug] ?? slug.replace(/-/g, ' ');
   // Akhiran "| ZekkTech" ditambahkan oleh template judul di layout.
   const title = `Kategori ${name}`;
   const description = `Kumpulan artikel ${name} di ZekkTech, blog teknologi Indonesia oleh Zakaria Mujur Prasetyo.`;
 
   // Kategori tanpa artikel tetap bisa dibuka, tapi jangan diindeks dulu.
-  const hasPosts = (await getPosts()).some((post) =>
-    postCategories(post).some((cat) => slugifyCategory(cat) === slug)
-  );
+  const hasPosts = (await getPosts()).some((post) => matchesCategorySlug(post, slug));
 
   return {
     title,
@@ -94,15 +118,17 @@ export async function generateMetadata(
 export default async function CategoryPage(
   props: { params: Promise<{ slug: string }> }
 ) {
-  const { slug } = await props.params;
+  const { slug: rawSlug } = await props.params;
+  const slug = normalizeCategorySlug(rawSlug);
   const posts = await getPosts();
 
-  const matched = posts.filter((post) =>
-    postCategories(post).some((cat) => slugifyCategory(cat) === slug)
-  );
+  const matched = posts.filter((post) => matchesCategorySlug(post, slug));
 
   const matchedName = matched.length > 0
-    ? postCategories(matched[0]).find((cat) => slugifyCategory(cat) === slug)
+    ? postCategories(matched[0]).find((cat) => {
+        const catSlug = slugifyCategory(cat);
+        return catSlug === slug || categoryAliases[catSlug] === slug;
+      })
     : undefined;
   const categoryName = knownCategories[slug] ?? matchedName;
 

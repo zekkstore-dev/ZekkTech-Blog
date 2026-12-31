@@ -229,6 +229,7 @@ export default function PostForm({ post, mode }: PostFormProps) {
         new Set([
           '/',
           '/blog',
+          '/category/pilihan-editor',
           `/post/${trimmedSlug}`,
           ...(post?.slug && post.slug !== trimmedSlug ? [`/post/${post.slug}`] : []),
           ...categoryPaths,

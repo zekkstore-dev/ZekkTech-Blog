@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { slugifyCategory } from '@/lib/utils';
 
 export default function Footer() {
   return (
@@ -50,9 +51,9 @@ export default function Footer() {
           <div>
             <h3 className="text-[10px] sm:text-xs md:text-sm font-bold text-white mb-2 sm:mb-4 uppercase tracking-wider">Kategori</h3>
             <ul className="space-y-1.5 sm:space-y-2.5">
-              {['Berita Teknologi', 'Tutorial Teknologi', 'Template', 'Tips & Trik'].map((item) => (
+              {['Pilihan Editor', 'Berita Teknologi', 'FunFact', 'Tutorial Teknologi', 'Template', 'Tips & Trik'].map((item) => (
                 <li key={item}>
-                  <Link href={`/blog?search=${encodeURIComponent(item)}`} className="text-[11px] sm:text-[13px] md:text-[14px] text-gray-400 hover:text-blue-400 transition-colors">{item}</Link>
+                  <Link href={`/category/${slugifyCategory(item)}`} className="text-[11px] sm:text-[13px] md:text-[14px] text-gray-400 hover:text-blue-400 transition-colors">{item}</Link>
                 </li>
               ))}
             </ul>

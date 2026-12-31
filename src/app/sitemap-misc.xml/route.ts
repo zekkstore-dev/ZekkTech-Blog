@@ -27,10 +27,11 @@ export async function GET() {
       const supabase = createPublicSupabaseClient();
       const { data: posts } = await supabase
         .from('posts')
-        .select('category')
+        .select('category, featured')
         .eq('published', true);
 
       (posts ?? []).forEach((post) => {
+        if (post.featured) categorySet.add('Pilihan Editor');
         post.category?.split(',').forEach((cat: string) => {
           const trimmed = cat.trim();
           if (trimmed) categorySet.add(trimmed);

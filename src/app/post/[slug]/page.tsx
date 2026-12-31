@@ -163,8 +163,11 @@ export default async function PostPage({ params }: PageProps) {
     }
   };
 
-  // pecah kategori biar bisa ditampilin satu-satu
-  const categories = post.category.split(',').map(c => c.trim());
+  // pecah kategori biar bisa ditampilin satu-satu (filter string kosong agar tidak bikin href /category/)
+  const categories = (post.category || '')
+    .split(',')
+    .map((c) => c.trim())
+    .filter(Boolean);
 
   // ambil foto profil, job, dan bio dari site_settings (untuk ditampilkan di header + sidebar)
   let authorAvatar: string | null = null;

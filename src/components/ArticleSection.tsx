@@ -8,7 +8,7 @@ interface ArticleSectionProps {
   linkHref?: string;
 }
 
-export default function ArticleSection({ title, posts, linkHref = '#' }: ArticleSectionProps) {
+export default function ArticleSection({ title, posts, linkHref = '/blog' }: ArticleSectionProps) {
   if (posts.length === 0) return null;
 
   return (
