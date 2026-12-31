@@ -57,26 +57,26 @@ const nextConfig: NextConfig = {
             value: 'on',
           },
           // Content Security Policy
-          // - Cloudflare Turnstile butuh: challenges.cloudflare.com
+          // - Cloudflare Turnstile: challenges.cloudflare.com
           // - Supabase: *.supabase.co + wss untuk realtime
           // - R2/Workers: *.r2.dev, *.workers.dev
-          // - WhatsApp link preview: tidak perlu CSP khusus
+          // - Google Analytics & AdSense: googletagmanager, googlesyndication, doubleclick, adtrafficquality
           {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
               // Next.js butuh unsafe-inline untuk hydration & style injection
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google",
               "style-src 'self' 'unsafe-inline'",
               "font-src 'self' data:",
-              // Gambar dari supabase, r2, dan workers
-              "img-src 'self' data: blob: https://*.supabase.co https://*.r2.dev https://*.workers.dev",
+              // Gambar dari supabase, r2, workers, dan materi iklan Google AdSense
+              "img-src 'self' data: blob: https://*.supabase.co https://*.r2.dev https://*.workers.dev https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.googlesyndication.com https://*.google.com https://*.gstatic.com",
               // Worker untuk pdf.js rendering thumbnail sertifikat PDF
               "worker-src 'self' blob:",
-              // Fetch/XHR ke supabase, turnstile verify, dan api sendiri
-              "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://*.r2.dev https://*.workers.dev",
-              // Iframe hanya untuk Turnstile widget
-              "frame-src https://challenges.cloudflare.com",
+              // Fetch/XHR ke supabase, turnstile, analytics, dan adsense
+              "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://*.r2.dev https://*.workers.dev https://www.google-analytics.com https://region1.google-analytics.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google",
+              // Iframe untuk Turnstile widget & unit iklan AdSense
+              "frame-src https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.googlesyndication.com https://ep2.adtrafficquality.google https://www.google.com",
               // Situs lain tidak boleh embed halaman ini
               "frame-ancestors 'self'",
               // Form hanya boleh submit ke domain sendiri

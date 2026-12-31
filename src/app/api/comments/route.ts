@@ -1,81 +1,111 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createAdminSupabaseClient } from '@/lib/supabase/admin';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: Request) {
   try {
-    const { postId, name, email, content, token } = await req.json();
+    const body = await req.json().catch(() => null);
+    const postId = typeof body?.postId === 'string' ? body.postId.trim() : '';
+    const name = typeof body?.name === 'string' ? body.name.trim() : '';
+    const rawEmail = typeof body?.email === 'string' ? body.email : '';
+    const content = typeof body?.content === 'string' ? body.content.trim() : '';
+    const token = typeof body?.token === 'string' ? body.token : '';
+    const normalizedEmail = rawEmail.trim().toLowerCase();
 
-    if (!postId || !name || !email || !content || !token) {
+    if (!postId || !name || !normalizedEmail || !content) {
       return NextResponse.json(
-        { error: 'Semua kolom dan token Cloudflare wajib diisi' },
+        { error: 'Nama, email, dan komentar wajib diisi.' },
         { status: 400 }
       );
     }
 
-    // panggil satpam turnstile buat ngecek
-    const verifyFormData = new URLSearchParams();
-    verifyFormData.append('secret', process.env.TURNSTILE_SECRET_KEY!);
-    verifyFormData.append('response', token);
-
-    const verifyRes = await fetch(
-      'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: verifyFormData.toString(),
-      }
-    );
-
-    const verifyData = await verifyRes.json();
-
-    if (!verifyData.success) {
+    if (!EMAIL_REGEX.test(normalizedEmail)) {
       return NextResponse.json(
-        { error: 'Gagal verifikasi captcha ghaib (Turnstile).' },
-        { status: 403 }
+        { error: 'Format email tidak valid.' },
+        { status: 400 }
       );
     }
 
-    const supabase = await createServerSupabaseClient();
-    const normalizedEmail = String(email).trim().toLowerCase();
-
-    // cek dia beneran udah subscribe apa numpang lewat doang
-    // email dinormalisasi dan dicari tanpa peduli huruf besar kecil,
-    // biar yang sudah daftar tidak ditolak gara gara beda kapitalisasi
-    const { data: subscriber } = await supabase
-      .from('subscribers')
-      .select('id')
-      .ilike('email', normalizedEmail)
-      .limit(1)
-      .maybeSingle();
-
-    if (!subscriber) {
-      // Pencarian bisa kosong walau email sudah terdaftar, misalnya
-      // karena baris lama beda kapitalisasi. Coba daftarkan emailnya:
-      // berhasil berarti baru terdaftar, bentrok unik berarti sudah ada.
-      const { error: subscribeError } = await supabase
-        .from('subscribers')
-        .insert([{ email: normalizedEmail }]);
-
-      if (subscribeError && subscribeError.code !== '23505') {
+    // Validasi Cloudflare Turnstile jika secret key dikonfigurasi
+    const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
+    if (turnstileSecret) {
+      if (!token) {
         return NextResponse.json(
-          { error: 'Anda harus berlangganan Newsletter terlebih dahulu sebelum bisa berkomentar.' },
+          { error: 'Verifikasi keamanan (Turnstile) belum selesai.' },
+          { status: 400 }
+        );
+      }
+
+      const verifyFormData = new URLSearchParams();
+      verifyFormData.append('secret', turnstileSecret);
+      verifyFormData.append('response', token);
+
+      const verifyRes = await fetch(
+        'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: verifyFormData.toString(),
+        }
+      );
+
+      const verifyData = await verifyRes.json();
+
+      if (!verifyData.success) {
+        return NextResponse.json(
+          { error: 'Verifikasi keamanan gagal. Silakan muat ulang captcha lalu coba lagi.' },
           { status: 403 }
         );
       }
     }
 
-    // lempar ke db buat di review admin nanti
+    const admin = createAdminSupabaseClient();
+    const supabase = admin ?? (await createServerSupabaseClient());
+
+    // Pastikan email tercatat di daftar subscribers (case-insensitive via admin client
+    // agar tidak terhalang RLS anon). Jika belum terdaftar, daftarkan otomatis saat berkomentar.
+    let existingSubscriber = false;
+    if (admin) {
+      const { data: subscriber } = await admin
+        .from('subscribers')
+        .select('id')
+        .ilike('email', normalizedEmail)
+        .limit(1)
+        .maybeSingle();
+      existingSubscriber = Boolean(subscriber);
+    }
+
+    if (!existingSubscriber) {
+      const { error: subscribeError } = await supabase
+        .from('subscribers')
+        .insert([{ email: normalizedEmail }]);
+
+      if (subscribeError && subscribeError.code !== '23505') {
+        console.error('Auto-subscribe on comment error:', subscribeError);
+        return NextResponse.json(
+          {
+            error: 'Anda harus berlangganan Newsletter terlebih dahulu sebelum bisa berkomentar.',
+            code: 'NOT_SUBSCRIBED',
+          },
+          { status: 403 }
+        );
+      }
+    }
+
+    // Simpan komentar untuk dimoderasi admin
     const { error: commentError } = await supabase
       .from('comments')
       .insert([
         {
           post_id: postId,
-          user_name: name,
+          user_name: name.slice(0, 80),
           user_email: normalizedEmail,
-          content: content,
-          is_approved: false, // Menunggu persetujuan admin
+          content: content.slice(0, 2000),
+          is_approved: false,
         },
       ]);
 
@@ -87,11 +117,16 @@ export async function POST(req: Request) {
       );
     }
 
-    return NextResponse.json({ success: true, message: 'Komentar terkirim! Menunggu persetujuan Admin.' });
-  } catch (err: any) {
+    return NextResponse.json({
+      success: true,
+      subscribed: true,
+      email: normalizedEmail,
+      message: 'Komentar terkirim! Akan ditampilkan setelah disetujui Admin.',
+    });
+  } catch (err) {
     console.error('Comments API Error:', err);
     return NextResponse.json(
-      { error: 'Internal Server Error' },
+      { error: 'Terjadi kesalahan pada server.' },
       { status: 500 }
     );
   }

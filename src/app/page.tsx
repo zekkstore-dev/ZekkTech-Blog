@@ -4,6 +4,7 @@ import CategorySection from '@/components/CategorySection';
 import ArticleSection from '@/components/ArticleSection';
 import NewsletterSection from '@/components/NewsletterSection';
 import SubscribeSection from '@/components/SubscribeSection';
+import AdSlot from '@/components/AdSlot';
 import Footer from '@/components/Footer';
 import MotionFAQ from '@/components/MotionFAQ';
 import Link from 'next/link';
@@ -66,6 +67,9 @@ export default async function HomePage() {
       <Navbar />
       <HeroSection />
       <CategorySection />
+
+      {/* Ruang iklan beranda (otomatis collapse 0px jika belum diaktifkan) */}
+      <AdSlot placement="home-banner" />
 
       <div className="articles-bg bg-[var(--bg-secondary)] pt-6 pb-4 transition-colors duration-300">
         <ArticleSection title="Pilihan Editor" posts={featuredPosts} linkHref="/category/pilihan-editor" />

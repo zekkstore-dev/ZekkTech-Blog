@@ -43,12 +43,14 @@ html.dark {
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
   font-family: var(--font-sans);
   background-color: var(--bg-primary);
   color: var(--text-primary);
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.3s ease, color 0.3s ease;
@@ -477,6 +479,61 @@ html.dark .scroll-indicator svg {
 html.dark .prose hr,
 html.dark .post-content-card hr {
   border-top-color: var(--border-secondary);
+}
+
+/* ============================================
+   AD-SAFE RESPONSIVE RULES (Mobile, iPad, Desktop)
+   Menjaga iklan manual & Google Auto Ads agar tidak
+   overflow, tidak menumpuk, dan otomatis collapse bila kosong.
+   ============================================ */
+.ad-slot-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  contain: layout style;
+}
+
+.ad-slot-wrapper ins.adsbygoogle,
+.ad-slot-wrapper iframe {
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+
+/* Collapse otomatis bila AdSense tidak mengisi slot (tidak meninggalkan kotak kosong) */
+ins.adsbygoogle[data-ad-status="unfilled"] {
+  display: none !important;
+}
+.ad-slot-wrapper:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+  display: none !important;
+}
+
+/* Jarak aman untuk Google AdSense Auto Ads di semua breakpoint */
+.google-auto-placed {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  margin: 1rem auto !important;
+  text-align: center !important;
+}
+
+@media (min-width: 768px) {
+  .google-auto-placed {
+    margin: 1.25rem auto !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .google-auto-placed {
+    margin: 1.5rem auto !important;
+  }
+}
+
+/* Pastikan iklan di dalam konten artikel tidak melebar keluar kartu */
+.post-content-card ins.adsbygoogle,
+.post-content-card .google-auto-placed,
+.post-content-card iframe {
+  max-width: 100% !important;
 }
 
 /* ============================================

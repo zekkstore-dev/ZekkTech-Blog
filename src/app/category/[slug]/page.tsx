@@ -1,6 +1,7 @@
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ArticleCard from '@/components/ArticleCard';
+import AdSlot from '@/components/AdSlot';
 import NewsletterSection from '@/components/NewsletterSection';
 import { seedPosts } from '@/lib/seed-data';
 import { slugifyCategory } from '@/lib/utils';
@@ -113,20 +114,23 @@ export default async function CategoryPage(
     <main className="blog-page min-h-screen bg-[var(--bg-primary)] transition-colors duration-300">
       <Navbar />
 
-      <div className="max-w-[1440px] mx-auto px-6 lg:px-24 py-16">
-        <div className="mb-12">
-          <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-24 py-10 sm:py-16">
+        <div className="mb-8 sm:mb-12">
+          <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-extrabold text-gray-900 mb-3 sm:mb-4">
             Kategori: {categoryName}
           </h1>
-          <p className="blog-description text-gray-500 dark:text-gray-400 text-lg">
+          <p className="blog-description text-gray-500 dark:text-gray-400 text-sm sm:text-lg">
             {matched.length > 0
               ? `Ditemukan ${matched.length} artikel dalam kategori ${categoryName}.`
               : `Belum ada artikel dalam kategori ${categoryName}.`}
           </p>
         </div>
 
+        {/* Ruang iklan atas kategori (otomatis collapse 0px jika belum aktif) */}
+        <AdSlot placement="blog-top" />
+
         {matched.length > 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
             {matched.map((post) => (
               <ArticleCard
                 key={post.id}

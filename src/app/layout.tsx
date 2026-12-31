@@ -4,6 +4,7 @@ import { GoogleAnalytics } from '@next/third-parties/google';
 import ThemeProvider from '@/components/ThemeProvider';
 import CopyProtection from '@/components/CopyProtection';
 import SubscribePopup from '@/components/SubscribePopup';
+import AdSenseScript from '@/components/AdSenseScript';
 import './globals.css';
 
 const plusJakartaSans = localFont({
@@ -124,6 +125,7 @@ export default function RootLayout({
           <SubscribePopup />
           {children}
         </ThemeProvider>
+        <AdSenseScript />
         {process.env.NEXT_PUBLIC_GA_ID && (
           <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />
         )}

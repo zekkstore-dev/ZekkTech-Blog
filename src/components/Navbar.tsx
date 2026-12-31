@@ -203,10 +203,12 @@ export default function Navbar() {
         )}
       </nav>
 
-      {/* Floating Search Button — hanya mobile, muncul di tengah bawah */}
+      {/* Floating Search Button — hanya mobile; bergeser ke atas jika iklan anchor aktif agar tidak bertumpuk */}
       <button
         onClick={() => { setSearchOpen(true); setMobileOpen(false); }}
-        className="md:hidden fixed bottom-6 right-5 z-40 w-12 h-12 rounded-full bg-blue-500 hover:bg-blue-600 text-white shadow-lg shadow-blue-500/30 flex items-center justify-center transition-all hover:scale-110 active:scale-95"
+        className={`md:hidden fixed right-4 sm:right-5 z-40 w-12 h-12 rounded-full bg-blue-500 hover:bg-blue-600 text-white shadow-lg shadow-blue-500/30 flex items-center justify-center transition-all hover:scale-110 active:scale-95 ${
+          process.env.NEXT_PUBLIC_ADSENSE_CLIENT ? 'bottom-20' : 'bottom-6'
+        }`}
         aria-label="Cari artikel"
         title="Cari artikel"
       >

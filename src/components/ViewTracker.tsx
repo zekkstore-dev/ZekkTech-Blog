@@ -1,48 +1,89 @@
 'use client';
 
 import { useEffect } from 'react';
-import { createClient } from '@/lib/supabase/client';
+import { POST_VIEWS_UPDATED_EVENT } from '@/lib/subscribe-client';
+
+// Cooldown sisi browser 30 menit agar refresh berulang tidak spam,
+// tapi pembaca yang kembali nanti atau membuka di perangkat/browser lain tetap terhitung.
+const CLIENT_VIEW_COOLDOWN_MS = 30 * 60 * 1000;
 
 export default function ViewTracker({ postId }: { postId: string }) {
   useEffect(() => {
-    async function trackView() {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!supabaseUrl || supabaseUrl.includes('your-project')) return;
+
+    const storageKey = `zekktech_viewed_at_${postId}`;
+    let cancelled = false;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
+    const isInClientCooldown = () => {
       try {
-         // Cek apakah user ini sudah pernah baca artikel ini sebelumnya di browser ini
-         const storageKey = `viewed_${postId}`;
-         if (localStorage.getItem(storageKey)) return;
-
-         // skip kalo masih pake data dummy lokal
-         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-         if (!supabaseUrl || supabaseUrl.includes('your-project')) return;
-
-         const supabase = createClient();
-         
-         const { error } = await supabase
-            .from('page_views')
-            .insert([{
-                post_id: postId,
-                user_agent: window.navigator.userAgent,
-                // ip dihandle di server, disini cukup user agent aja dulu
-            }]);
-            
-         if (!error) {
-            // Tandai di browser bahwa user sudah baca, supaya kalau di-refresh ga nambah view terus
-            localStorage.setItem(storageKey, 'true');
-         } else {
-            console.error('gagal track view:', error);
-         }
-      } catch (err) {
-         console.warn('gagal track view (diabaikan):', err);
+        const lastViewedAt = Number(localStorage.getItem(storageKey) || '0');
+        return Number.isFinite(lastViewedAt) && Date.now() - lastViewedAt < CLIENT_VIEW_COOLDOWN_MS;
+      } catch {
+        return false;
       }
+    };
+
+    const trackView = async () => {
+      if (cancelled || isInClientCooldown()) return;
+
+      try {
+        const res = await fetch('/api/views', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ postId }),
+          keepalive: true,
+        });
+
+        if (!res.ok) return;
+        const data = await res.json();
+
+        try {
+          localStorage.setItem(storageKey, String(Date.now()));
+        } catch {
+          // Abaikan bila localStorage diblokir
+        }
+
+        if (!cancelled && typeof data?.views === 'number') {
+          window.dispatchEvent(
+            new CustomEvent(POST_VIEWS_UPDATED_EVENT, {
+              detail: { postId, views: data.views },
+            })
+          );
+        }
+      } catch {
+        // Abaikan error jaringan agar tidak mengganggu baca artikel
+      }
+    };
+
+    const scheduleTrack = () => {
+      if (cancelled || timerId || isInClientCooldown()) return;
+      // Delay 1.5 detik supaya bounce/prefetch instan tidak ikut terhitung
+      timerId = setTimeout(() => {
+        timerId = null;
+        void trackView();
+      }, 1500);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        scheduleTrack();
+      }
+    };
+
+    if (document.visibilityState === 'visible') {
+      scheduleTrack();
+    } else {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
     }
-    
-    // kasih delay 2 detik, baru dianggep beneran baca (bukan bot)
-    const timeout = setTimeout(() => {
-        trackView();
-    }, 2000);
-    
-    return () => clearTimeout(timeout);
+
+    return () => {
+      cancelled = true;
+      if (timerId) clearTimeout(timerId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [postId]);
 
-  return null; // komponen hantu, ga nampil di layar tapi kerja di belakang
+  return null;
 }

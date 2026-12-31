@@ -13,14 +13,14 @@ export default function ArticleSection({ title, posts, linkHref = '#' }: Article
 
   return (
     <section className="w-full py-8 sm:py-10">
-      <div className="max-w-[1440px] mx-auto px-6 lg:px-24">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 lg:px-24">
         <SectionHeader
           title={title}
           linkText="Semua Artikel"
           linkHref={linkHref}
         />
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
           {posts.slice(0, 4).map((post) => (
             <ArticleCard
               key={post.id}

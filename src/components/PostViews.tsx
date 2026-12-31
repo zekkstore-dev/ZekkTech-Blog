@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { POST_VIEWS_UPDATED_EVENT } from '@/lib/subscribe-client';
 
 interface PostViewsProps {
   postId: string;
@@ -13,6 +14,8 @@ export default function PostViews({ postId, initialViews, variant = 'inline' }: 
   const [views, setViews] = useState<number | null>(initialViews ?? null);
 
   useEffect(() => {
+    let active = true;
+
     async function fetchViews() {
       try {
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -25,29 +28,30 @@ export default function PostViews({ postId, initialViews, variant = 'inline' }: 
           .eq('id', postId)
           .single();
 
-        if (data?.views != null) setViews(data.views);
-      } catch { /* abaikan error */ }
+        if (active && data?.views != null) {
+          setViews((prev) => (prev != null ? Math.max(prev, data.views) : data.views));
+        }
+      } catch {
+        // Abaikan error agar tetap menampilkan initialViews
+      }
     }
 
-    fetchViews();
+    void fetchViews();
 
-    // subscribe realtime — update tampilan setiap ada perubahan views
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    if (!supabaseUrl || supabaseUrl.includes('your-project')) return;
+    // Update langsung secara realtime di UI ketika ViewTracker selesai mencatat kunjungan
+    const handleViewsUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ postId?: string; views?: number }>).detail;
+      if (detail?.postId === postId && typeof detail.views === 'number') {
+        setViews((prev) => (prev != null ? Math.max(prev, detail.views!) : detail.views!));
+      }
+    };
 
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`post-views-${postId}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'posts', filter: `id=eq.${postId}` },
-        (payload) => {
-          if (payload.new?.views != null) setViews(payload.new.views);
-        }
-      )
-      .subscribe();
+    window.addEventListener(POST_VIEWS_UPDATED_EVENT, handleViewsUpdated);
 
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      active = false;
+      window.removeEventListener(POST_VIEWS_UPDATED_EVENT, handleViewsUpdated);
+    };
   }, [postId]);
 
   if (views == null) return null;

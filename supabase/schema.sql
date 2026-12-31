@@ -115,8 +115,13 @@ CREATE TRIGGER comments_updated_at BEFORE UPDATE ON comments FOR EACH ROW EXECUT
 CREATE TRIGGER authors_updated_at BEFORE UPDATE ON authors FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
 -- Fungsi untuk update jumlah views di tabel posts
+-- SECURITY DEFINER wajib agar trigger tetap bisa memperbarui posts.views saat dipicu oleh pengunjung anon
 CREATE OR REPLACE FUNCTION increment_post_views()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 BEGIN
   IF NEW.post_id IS NOT NULL THEN
     UPDATE posts
@@ -125,7 +130,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE TRIGGER on_page_view_insert
 AFTER INSERT ON page_views

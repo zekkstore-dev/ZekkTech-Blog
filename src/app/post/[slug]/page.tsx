@@ -14,6 +14,7 @@ import NewsletterSection from '@/components/NewsletterSection';
 import ViewTracker from '@/components/ViewTracker';
 import PostViews from '@/components/PostViews';
 import LiveClock from '@/components/LiveClock';
+import AdSlot from '@/components/AdSlot';
 import type { Post } from '@/types/post';
 import type { Metadata } from 'next';
 import ReactMarkdown from 'react-markdown';
@@ -212,7 +213,7 @@ export default async function PostPage({ params }: PageProps) {
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 to-black/20" />
 
           {/* konten teks di atas gambar */}
-          <div className="relative max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-6 sm:py-16 lg:py-20 flex flex-col justify-end min-h-[240px] min-[380px]:min-h-[280px] sm:min-h-[360px] lg:min-h-[420px]">
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 md:px-8 pt-10 pb-6 sm:py-16 lg:py-20 flex flex-col justify-end min-h-[240px] min-[380px]:min-h-[280px] sm:min-h-[360px] lg:min-h-[420px]">
             {/* pill kategori — biru */}
             <div className="mb-2.5 sm:mb-4 flex flex-wrap gap-1.5 sm:gap-2">
               {categories.map(cat => (
@@ -259,7 +260,7 @@ export default async function PostPage({ params }: PageProps) {
       ) : (
         /* fallback tanpa cover — tampilan biasa */
         <div className="post-hero bg-white border-b border-gray-100 transition-colors duration-300">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-7 sm:py-14">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-7 sm:py-14">
             <div className="mb-2.5 sm:mb-4 flex flex-wrap gap-1.5 sm:gap-2">
               {categories.map(cat => (
                 <Link
@@ -300,12 +301,15 @@ export default async function PostPage({ params }: PageProps) {
         </div>
       )}
 
-      {/* layout utama: konten kiri + sidebar kanan sticky */}
-      <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-5 sm:py-12">
-        <div className="flex flex-col lg:flex-row gap-5 sm:gap-8">
+      {/* layout utama: konten kiri + sidebar kanan sticky (mobile 1 kol, iPad 2 kol sidebar, desktop sidebar 300px muat iklan 300x250) */}
+      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 md:px-8 py-5 sm:py-10 lg:py-12">
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
 
           {/* konten utama artikel — di kiri */}
-          <article className="flex-1 min-w-0 order-1">
+          <article className="w-full flex-1 min-w-0 order-1">
+            {/* ruang iklan atas artikel (otomatis collapse 0px jika slot iklan belum aktif) */}
+            <AdSlot placement="post-top" />
+
             {/* isi artikel dari markdown */}
             <div className="post-content-card bg-white rounded-2xl border border-gray-100 p-4 min-[380px]:p-5 sm:p-8 lg:p-10 shadow-sm mb-6 sm:mb-8 transition-colors duration-300">
               <div className="prose prose-sm min-[380px]:prose-base lg:prose-lg prose-gray max-w-none prose-headings:font-bold prose-a:text-blue-600 hover:prose-a:text-blue-500 prose-img:rounded-xl prose-blockquote:border-blue-400 prose-blockquote:bg-blue-50/50 prose-blockquote:rounded-r-xl prose-blockquote:py-1 overflow-x-hidden break-words">
@@ -362,15 +366,18 @@ export default async function PostPage({ params }: PageProps) {
               </div>
             </div>
 
+            {/* ruang iklan bawah artikel sebelum komentar (otomatis collapse 0px jika slot belum aktif) */}
+            <AdSlot placement="post-bottom" />
+
             {/* seksi komentar */}
             <div className="comment-section-wrapper bg-white rounded-2xl border border-gray-100 p-4 sm:p-8 shadow-sm transition-colors duration-300">
               <CommentSection postId={post.id} />
             </div>
           </article>
 
-          {/* sidebar kanan — sticky pas scroll di desktop */}
-          <aside className="w-full lg:w-[260px] shrink-0 order-2">
-            <div className="lg:sticky lg:top-24 space-y-5">
+          {/* sidebar kanan — 1 kol mobile, 2 kol iPad/tablet, sticky 300px desktop (muat iklan 300x250 tanpa terpotong) */}
+          <aside className="w-full lg:w-[300px] shrink-0 order-2">
+            <div className="lg:sticky lg:top-24 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-5">
               {/* box profil penulis */}
               <div className="sidebar-card bg-white rounded-2xl border border-gray-100 p-5 shadow-sm text-center transition-colors duration-300">
                 {/* foto profil atau inisial */}
@@ -443,6 +450,9 @@ export default async function PostPage({ params }: PageProps) {
 
               {/* box bagikan artikel */}
               <ShareBox title={post.title} slug={post.slug} />
+
+              {/* ruang iklan sidebar 300x250 (otomatis collapse 0px jika slot belum aktif) */}
+              <AdSlot placement="post-sidebar" className="md:col-span-2 lg:col-span-1" />
             </div>
           </aside>
         </div>
