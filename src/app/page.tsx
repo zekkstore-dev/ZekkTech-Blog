@@ -43,10 +43,16 @@ async function getPosts(): Promise<Post[]> {
 export default async function HomePage() {
   const posts = await getPosts();
 
-  const featuredPosts = posts.filter((p) => p.featured || p.category === 'Pilihan Editor').slice(0, 4);
-  const tutorialPosts = posts.filter((p) => p.category === 'Tutorial Teknologi').slice(0, 4);
-  const beritaPosts = posts.filter((p) => p.category === 'Berita Teknologi').slice(0, 4);
-  const templatePosts = posts.filter((p) => p.category === 'Template').slice(0, 4);
+  const hasCategory = (post: Post, target: string) =>
+    post.category
+      .split(',')
+      .map((c) => c.trim().toLowerCase())
+      .includes(target.toLowerCase());
+
+  const featuredPosts = posts.filter((p) => p.featured || hasCategory(p, 'Pilihan Editor')).slice(0, 4);
+  const tutorialPosts = posts.filter((p) => hasCategory(p, 'Tutorial Teknologi')).slice(0, 4);
+  const beritaPosts = posts.filter((p) => hasCategory(p, 'Berita Teknologi')).slice(0, 4);
+  const templatePosts = posts.filter((p) => hasCategory(p, 'Template')).slice(0, 4);
 
   return (
     <main 

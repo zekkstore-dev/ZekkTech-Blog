@@ -4,6 +4,7 @@ import ArticleCard from '@/components/ArticleCard';
 import NewsletterSection from '@/components/NewsletterSection';
 import { seedPosts } from '@/lib/seed-data';
 import { slugifyCategory } from '@/lib/utils';
+import { buildPageSocialMetadata } from '@/lib/thumbnails';
 import type { Post } from '@/types/post';
 import { Search } from 'lucide-react';
 import { notFound } from 'next/navigation';
@@ -81,16 +82,11 @@ export async function generateMetadata(
     alternates: {
       canonical: `/category/${slug}`,
     },
-    openGraph: {
-      title,
+    ...buildPageSocialMetadata({
+      title: `${title} | ZekkTech`,
       description,
       url: `/category/${slug}`,
-      type: 'website',
-    },
-    twitter: {
-      title,
-      description,
-    },
+    }),
   };
 }
 

@@ -1,6 +1,7 @@
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import ExperienceTimeline from '@/components/ExperienceTimeline';
+import ExperienceTimeline, { type ExperienceLogoMeta } from '@/components/ExperienceTimeline';
+import { buildPageSocialMetadata } from '@/lib/thumbnails';
 
 // ISR: render ulang paling cepat tiap 3600 detik, bukan per request.
 // Menghemat Fluid Active CPU Vercel; konten baru tampil maks 3600 detik setelah terbit.
@@ -12,16 +13,11 @@ export const metadata = {
   alternates: {
     canonical: '/experience',
   },
-  openGraph: {
+  ...buildPageSocialMetadata({
     title: 'Pengalaman Profesional Zakaria Mujur Prasetyo | ZekkTech',
     description: 'Daftar riwayat pengalaman kerja, pendidikan, dan kontribusi relawan Zakaria Mujur Prasetyo (Zekktech) sebagai software developer.',
     url: '/experience',
-    type: 'website',
-  },
-  twitter: {
-    title: 'Pengalaman Profesional Zakaria Mujur Prasetyo | ZekkTech',
-    description: 'Daftar riwayat pengalaman kerja, pendidikan, dan kontribusi relawan Zakaria Mujur Prasetyo (Zekktech) sebagai software developer.',
-  },
+  }),
 };
 
 interface Experience {
@@ -35,27 +31,40 @@ interface Experience {
   type: string;
 }
 
-async function getExperiences(): Promise<Experience[]> {
+async function getExperiencesData(): Promise<{
+  experiences: Experience[];
+  experienceLogos: Record<string, ExperienceLogoMeta>;
+}> {
+  const result = {
+    experiences: [] as Experience[],
+    experienceLogos: {} as Record<string, ExperienceLogoMeta>,
+  };
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    if (!supabaseUrl || supabaseUrl.includes('your-project')) return [];
+    if (!supabaseUrl || supabaseUrl.includes('your-project')) return result;
     
     const { createPublicSupabaseClient } = await import('@/lib/supabase/public');
     const supabase = createPublicSupabaseClient();
-    const { data } = await supabase
-      .from('experiences')
-      .select('*')
-      .order('start_date', { ascending: false });
-    
-    return (data as Experience[]) ?? [];
+    const [{ data: exps }, { data: logoRow }] = await Promise.all([
+      supabase.from('experiences').select('*').order('start_date', { ascending: false }),
+      supabase.from('site_settings').select('value').eq('key', 'experience_logos').maybeSingle(),
+    ]);
+
+    result.experiences = (exps as Experience[]) ?? [];
+    if (logoRow?.value) {
+      try {
+        result.experienceLogos = JSON.parse(logoRow.value);
+      } catch { /* ignore */ }
+    }
+    return result;
   } catch (error) {
     console.error('Error fetching experiences:', error);
-    return [];
+    return result;
   }
 }
 
 export default async function ExperiencePage() {
-  const experiences = await getExperiences();
+  const { experiences, experienceLogos } = await getExperiencesData();
 
   return (
     <main className="min-h-screen bg-[var(--bg-primary)] transition-colors duration-300">
@@ -79,7 +88,13 @@ export default async function ExperiencePage() {
         </div>
 
         {/* Timeline */}
-        <ExperienceTimeline experiences={experiences} title="Riwayat Pengalaman" maxItems={100} showViewAll={false} />
+        <ExperienceTimeline
+          experiences={experiences}
+          logoMap={experienceLogos}
+          title="Riwayat Organisasi, Pendidikan & Pengalaman"
+          maxItems={100}
+          showViewAll={false}
+        />
       </div>
 
       <Footer />

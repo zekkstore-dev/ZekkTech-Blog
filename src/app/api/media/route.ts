@@ -1,38 +1,58 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { listR2Files, deleteFromR2 } from '@/lib/r2/storage';
+import { listR2Files, deleteFromR2, getFromR2, uploadToR2 } from '@/lib/r2/storage';
+import { getR2PublicUrl } from '@/lib/r2/client';
+import { deriveCompanionOgKey } from '@/lib/thumbnails';
+import { generateOgJpegBuffer } from '@/lib/thumbnails-server';
 
 /**
  * Middleware cek autentikasi admin
- * Digunakan di setiap handler agar tidak bisa diakses user biasa
  */
 async function requireAdmin() {
   const supabase = await createServerSupabaseClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) throw new Error('Unauthorized');
 }
 
 /**
  * GET /api/media
- * Ambil daftar semua file gambar dari R2 bucket
- * Bisa difilter dengan query param: ?prefix=content/ atau ?prefix=covers/
+ * Ambil daftar file dari R2 bucket, sekaligus tandai apakah file covers/ punya companion OG JPEG.
  */
 export async function GET(request: NextRequest) {
   try {
     await requireAdmin();
 
-    // Ambil parameter prefix dari query string kalau ada
     const { searchParams } = new URL(request.url);
     const prefix = searchParams.get('prefix') ?? undefined;
+    const includeOg = searchParams.get('includeOg') === 'true';
 
-    const files = await listR2Files(prefix);
+    // Ambil daftar og/ juga saat melihat all atau covers/ untuk status badge OG
+    const needsOgLookup = !prefix || prefix === 'covers/';
+    const [rawFiles, ogFiles] = await Promise.all([
+      listR2Files(prefix),
+      needsOgLookup ? listR2Files('og/') : Promise.resolve([]),
+    ]);
 
-    // Urutkan dari yang paling baru diupload
-    const sorted = files.sort(
-      (a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime()
-    );
+    const ogKeySet = new Set(ogFiles.map((f) => f.key));
 
-    return NextResponse.json({ files: sorted });
+    const visibleFiles = rawFiles
+      .filter((f) => includeOg || !f.key.startsWith('og/'))
+      .sort(
+        (a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime()
+      )
+      .map((f) => {
+        const companionOgKey = deriveCompanionOgKey(f.key);
+        const hasOg = companionOgKey ? ogKeySet.has(companionOgKey) : false;
+        return {
+          ...f,
+          hasOg,
+          ogUrl: hasOg && companionOgKey ? getR2PublicUrl(companionOgKey) : null,
+        };
+      });
+
+    return NextResponse.json({ files: visibleFiles });
   } catch (error: unknown) {
     const status = error instanceof Error && error.message === 'Unauthorized' ? 401 : 500;
     const message = error instanceof Error ? error.message : 'Gagal mengambil daftar media';
@@ -41,9 +61,53 @@ export async function GET(request: NextRequest) {
 }
 
 /**
+ * POST /api/media
+ * Aksi tambahan admin — contoh: { "action": "ensure-og", "key": "covers/..." }
+ * untuk membuat companion OG JPEG (1200x630) bagi cover lama tanpa perlu re-upload.
+ */
+export async function POST(request: NextRequest) {
+  try {
+    await requireAdmin();
+
+    const body = await request.json();
+    const action = body?.action as string | undefined;
+    const key = body?.key as string | undefined;
+
+    if (action !== 'ensure-og' || !key) {
+      return NextResponse.json(
+        { error: 'Parameter action="ensure-og" dan key wajib diisi' },
+        { status: 400 }
+      );
+    }
+
+    const ogKey = deriveCompanionOgKey(key);
+    if (!ogKey) {
+      return NextResponse.json(
+        { error: 'Key harus berada di folder covers/' },
+        { status: 400 }
+      );
+    }
+
+    const sourceBuffer = await getFromR2(key);
+    const ogBuffer = await generateOgJpegBuffer(sourceBuffer);
+    const ogUrl = await uploadToR2(ogKey, ogBuffer, 'image/jpeg');
+
+    return NextResponse.json({
+      success: true,
+      ogKey,
+      ogUrl,
+      size: ogBuffer.length,
+    });
+  } catch (error: unknown) {
+    const status = error instanceof Error && error.message === 'Unauthorized' ? 401 : 500;
+    const message = error instanceof Error ? error.message : 'Gagal memproses OG thumbnail';
+    return NextResponse.json({ error: message }, { status });
+  }
+}
+
+/**
  * DELETE /api/media
- * Hapus file dari R2 berdasarkan "key" yang dikirim di body JSON
- * Body contoh: { "key": "content/1713256400000-gambar.png" }
+ * Hapus file dari R2 (dan companion OG JPEG-nya jika berada di folder covers/)
  */
 export async function DELETE(request: NextRequest) {
   try {
@@ -56,8 +120,17 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Key file wajib disertakan' }, { status: 400 });
     }
 
-    // Hapus file dari R2 menggunakan fungsi deleteFromR2 yang sudah ada
     await deleteFromR2(key);
+
+    // Bersihkan companion OG JPEG agar tidak jadi file yatim di R2
+    const companionOgKey = deriveCompanionOgKey(key);
+    if (companionOgKey) {
+      try {
+        await deleteFromR2(companionOgKey);
+      } catch {
+        // Abaikan jika companion OG memang belum ada
+      }
+    }
 
     return NextResponse.json({ success: true, message: `File "${key}" berhasil dihapus` });
   } catch (error: unknown) {

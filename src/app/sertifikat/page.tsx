@@ -2,6 +2,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import type { Metadata } from 'next';
 import SertifikatGrid from '@/components/SertifikatGrid';
+import { buildPageSocialMetadata } from '@/lib/thumbnails';
 
 // ISR: render ulang paling cepat tiap 3600 detik, bukan per request.
 // Menghemat Fluid Active CPU Vercel; konten baru tampil maks 3600 detik setelah terbit.
@@ -13,16 +14,11 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/sertifikat',
   },
-  openGraph: {
+  ...buildPageSocialMetadata({
     title: 'Sertifikat Zakaria Mujur Prasetyo | ZekkTech',
     description: 'Koleksi sertifikat, lisensi, dan pencapaian profesional Zakaria Mujur Prasetyo (Zekktech) di bidang teknologi dan software development.',
     url: '/sertifikat',
-    type: 'website',
-  },
-  twitter: {
-    title: 'Sertifikat Zakaria Mujur Prasetyo | ZekkTech',
-    description: 'Koleksi sertifikat, lisensi, dan pencapaian profesional Zakaria Mujur Prasetyo (Zekktech) di bidang teknologi dan software development.',
-  },
+  }),
 };
 
 interface Certificate {

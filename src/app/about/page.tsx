@@ -7,8 +7,10 @@ import type { Portfolio } from '@/types/portfolio';
 import FloatingIcons from '@/components/FloatingIcons';
 import PortofolioGrid from '@/components/PortofolioGrid';
 import SertifikatGrid from '@/components/SertifikatGrid';
-import ExperienceTimeline from '@/components/ExperienceTimeline';
+import ExperienceTimeline, { type ExperienceLogoMeta } from '@/components/ExperienceTimeline';
+import SafeImage from '@/components/SafeImage';
 import { AUTHOR_BUSINESSES, buildAuthorJsonLd } from '@/lib/author';
+import { buildPageSocialMetadata } from '@/lib/thumbnails';
 // ISR: render ulang paling cepat tiap 3600 detik, bukan per request.
 // Menghemat Fluid Active CPU Vercel; konten baru tampil maks 3600 detik setelah terbit.
 export const revalidate = 3600;
@@ -19,16 +21,12 @@ export const metadata = {
   alternates: {
     canonical: '/about',
   },
-  openGraph: {
+  ...buildPageSocialMetadata({
     title: 'Tentang Zakaria Mujur Prasetyo | ZekkTech',
     description: 'Zakaria Mujur Prasetyo, UI/UX designer dan frontend developer di Mojokerto. Aktif freelance sejak 2020 dan menulis di ZekkTech Blog.',
     url: '/about',
     type: 'profile',
-  },
-  twitter: {
-    title: 'Tentang Zakaria Mujur Prasetyo | ZekkTech',
-    description: 'Zakaria Mujur Prasetyo, UI/UX designer dan frontend developer di Mojokerto. Aktif freelance sejak 2020 dan menulis di ZekkTech Blog.',
-  },
+  }),
 };
 
 const fallbackContent = `Halo! Selamat datang di halaman profil kreator **ZekkTech Blog**.
@@ -69,7 +67,13 @@ async function getPageData() {
     type: string;
   }
 
-  const data = { profile: defaultProfile, portfolios: [] as Portfolio[], certificates: [] as Certificate[], experiences: [] as Experience[] };
+  const data = {
+    profile: defaultProfile,
+    portfolios: [] as Portfolio[],
+    certificates: [] as Certificate[],
+    experiences: [] as Experience[],
+    experienceLogos: {} as Record<string, ExperienceLogoMeta>,
+  };
 
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -92,6 +96,11 @@ async function getPageData() {
         if (s.key === 'profile_cv') data.profile.cv_url = s.value;
         if (s.key === 'profile_cert') data.profile.cert_url = s.value;
         if (s.key === 'about_content') data.profile.markdown = s.value;
+        if (s.key === 'experience_logos' && s.value) {
+          try {
+            data.experienceLogos = JSON.parse(s.value);
+          } catch { /* ignore invalid JSON */ }
+        }
       });
     }
 
@@ -101,10 +110,15 @@ async function getPageData() {
       data.portfolios = ports as Portfolio[];
     }
 
-    // Fetch Certificates
+    // Fetch Certificates — prioritaskan yang punya thumbnail pada preview /about
     const { data: certs } = await supabase.from('certificates').select('*').order('date', { ascending: false });
     if (certs) {
-      data.certificates = certs as Certificate[];
+      data.certificates = (certs as Certificate[]).sort((a, b) => {
+        const aHasImg = a.image_url && a.image_url.trim().length > 0 ? 1 : 0;
+        const bHasImg = b.image_url && b.image_url.trim().length > 0 ? 1 : 0;
+        if (bHasImg !== aHasImg) return bHasImg - aHasImg;
+        return (b.date || '').localeCompare(a.date || '');
+      });
     }
 
     // Fetch Experiences
@@ -120,7 +134,7 @@ async function getPageData() {
 }
 
 export default async function AboutPage() {
-  const { profile, portfolios, certificates, experiences } = await getPageData();
+  const { profile, portfolios, certificates, experiences, experienceLogos } = await getPageData();
   const { getBaseUrl } = await import('@/lib/utils');
   const baseUrl = getBaseUrl();
 
@@ -150,9 +164,18 @@ export default async function AboutPage() {
           <div className="flex flex-col md:flex-row gap-5 md:gap-8 items-start">
             {/* Left Column: Avatar & Download CTA */}
             <div className="w-full md:w-64 flex flex-col items-center shrink-0">
-              <div className="w-32 h-32 sm:w-48 sm:h-48 md:w-56 md:h-56 rounded-2xl overflow-hidden border-4 sm:border-[6px] border-white dark:border-[#1a1d24] shadow-xl relative mb-4 sm:mb-6">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={profile.avatar} alt={profile.name} className="w-full h-full object-cover" />
+              <div className="w-32 h-32 sm:w-48 sm:h-48 md:w-56 md:h-56 rounded-2xl overflow-hidden border-4 sm:border-[6px] border-white dark:border-[#1a1d24] shadow-xl relative mb-4 sm:mb-6 bg-slate-100 dark:bg-slate-800">
+                <SafeImage
+                  src={profile.avatar}
+                  alt={profile.name}
+                  loading="eager"
+                  fetchPriority="high"
+                  className="w-full h-full object-cover object-top"
+                  fallback={
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src="/images/person-learn-coding.svg" alt={profile.name} className="w-full h-full object-cover" />
+                  }
+                />
               </div>
               <h1 className="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-white mb-1">{profile.name}</h1>
               <p className="text-slate-500 dark:text-gray-400 font-medium mb-4 sm:mb-6 text-xs sm:text-sm">{profile.job}</p>
@@ -207,7 +230,7 @@ export default async function AboutPage() {
                 </a>
                 {/* My Experience */}
                 <a
-                  href="/resume"
+                  href="/experience"
                   className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 border border-slate-200 bg-white dark:bg-[#252830] text-slate-700 dark:text-gray-300 hover:border-[#0ea5e9] hover:text-[#0ea5e9] rounded-lg font-medium text-xs sm:text-sm transition-all shadow-sm"
                 >
                   <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
@@ -262,7 +285,12 @@ export default async function AboutPage() {
         {/* ================= Experience Section ================= */}
         {experiences.length > 0 && (
           <div id="experience" className="mb-12 md:mb-20 scroll-mt-24">
-            <ExperienceTimeline experiences={experiences} title="Experience" />
+            <ExperienceTimeline
+              experiences={experiences}
+              logoMap={experienceLogos}
+              title="Organisasi, Pendidikan & Pengalaman"
+              maxItems={5}
+            />
           </div>
         )}
 

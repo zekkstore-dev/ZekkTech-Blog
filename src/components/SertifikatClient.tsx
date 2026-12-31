@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import PdfThumbnail from '@/components/PdfThumbnail';
+import SafeImage from '@/components/SafeImage';
 
 interface Certificate {
   id: string;
@@ -230,28 +231,28 @@ export default function SertifikatClient({ initialCerts }: SertifikatClientProps
                                 key={cert.id}
                                 className="group bg-[var(--bg-secondary)] rounded-lg border border-slate-100 dark:border-slate-800/80 overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 flex flex-col"
                               >
-                                {/* Thumbnail */}
-                                <div className="w-full h-24 bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-slate-850 dark:to-slate-900 overflow-hidden relative flex items-center justify-center border-b border-slate-100 dark:border-slate-800/50">
-                                  {cert.image_url ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                      src={cert.image_url}
-                                      alt={cert.title}
-                                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                      loading="lazy"
-                                    />
-                                  ) : isPdf && cert.cert_url ? (
-                                    <PdfThumbnail pdfUrl={cert.cert_url} alt={cert.title} />
-                                  ) : (
-                                    <svg className="w-8 h-8 opacity-30 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-                                      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-                                      <path d="M4 22h16" />
-                                      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-                                      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-                                      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-                                    </svg>
-                                  )}
+                                {/* Thumbnail 4:3 */}
+                                <div className="w-full aspect-[4/3] bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-slate-850 dark:to-slate-900 overflow-hidden relative flex items-center justify-center border-b border-slate-100 dark:border-slate-800/50">
+                                  <SafeImage
+                                    src={cert.image_url}
+                                    alt={cert.title}
+                                    loading="lazy"
+                                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                                    fallback={
+                                      isPdf && cert.cert_url ? (
+                                        <PdfThumbnail pdfUrl={cert.cert_url} alt={cert.title} />
+                                      ) : (
+                                        <svg className="w-8 h-8 opacity-30 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                                          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                                          <path d="M4 22h16" />
+                                          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                                          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                                          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                                        </svg>
+                                      )
+                                    }
+                                  />
                                   {isPdf && (
                                     <span className="absolute top-1.5 right-1.5 bg-red-600/90 text-white text-[7px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shadow-sm">
                                       PDF

@@ -5,6 +5,7 @@ import { seedPosts } from '@/lib/seed-data';
 import type { Post } from '@/types/post';
 import NewsletterSection from '@/components/NewsletterSection';
 import { SearchEngine, ScoredPost } from '@/lib/models/SearchEngine';
+import { buildPageSocialMetadata } from '@/lib/thumbnails';
 import { Search } from 'lucide-react';
 // Halaman dinamis hanya karena searchParams pencarian; data artikelnya
 // di-cache 300 detik di bawah supaya tidak query Supabase per request.
@@ -15,16 +16,11 @@ export const metadata = {
   alternates: {
     canonical: '/blog',
   },
-  openGraph: {
+  ...buildPageSocialMetadata({
     title: 'Semua Artikel | ZekkTech',
     description: 'Jelajahi seluruh koleksi artikel teknologi, panduan, dan inspirasi kami.',
     url: '/blog',
-    type: 'website',
-  },
-  twitter: {
-    title: 'Semua Artikel | ZekkTech',
-    description: 'Jelajahi seluruh koleksi artikel teknologi, panduan, dan inspirasi kami.',
-  },
+  }),
 };
 
 async function fetchPosts(): Promise<Post[]> {

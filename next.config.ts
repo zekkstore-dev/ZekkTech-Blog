@@ -71,6 +71,8 @@ const nextConfig: NextConfig = {
               "font-src 'self' data:",
               // Gambar dari supabase, r2, dan workers
               "img-src 'self' data: blob: https://*.supabase.co https://*.r2.dev https://*.workers.dev",
+              // Worker untuk pdf.js rendering thumbnail sertifikat PDF
+              "worker-src 'self' blob:",
               // Fetch/XHR ke supabase, turnstile verify, dan api sendiri
               "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://*.r2.dev https://*.workers.dev",
               // Iframe hanya untuk Turnstile widget

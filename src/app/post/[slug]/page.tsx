@@ -1,13 +1,14 @@
 import { AUTHOR_BUSINESSES, AUTHOR_NAME, AUTHOR_URL, buildAuthorJsonLd, isSiteAuthor } from '@/lib/author';
 import { notFound } from 'next/navigation';
-import fs from 'fs';
-import path from 'path';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import CommentSection from '@/components/CommentSection';
 import ShareBox from '@/components/ShareBox';
+import SafeImage from '@/components/SafeImage';
 import { seedPosts } from '@/lib/seed-data';
 import { formatDate, slugifyCategory } from '@/lib/utils';
+import { resolvePostOgImage } from '@/lib/thumbnails-server';
+import { DEFAULT_OG_IMAGE } from '@/lib/thumbnails';
 import Link from 'next/link';
 import NewsletterSection from '@/components/NewsletterSection';
 import ViewTracker from '@/components/ViewTracker';
@@ -83,16 +84,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: 'Artikel tidak ditemukan | ZekkTech' };
   }
 
-  // og:image pakai berkas JPG statis di public/images/og/<slug>.jpg kalau ada,
-  // supaya preview WhatsApp bisa tampil (WhatsApp tidak mendukung WebP).
-  // Kalau belum ada, pakai cover_url langsung. URL /_next/image tidak dipakai
-  // lagi karena images.unoptimized=true menonaktifkan optimizer Vercel
-  // (kuota transformasi Hobby terlampaui), jadi endpoint itu tidak bisa
-  // diandalkan untuk konversi WebP ke JPEG.
-  const ogFile = path.join(process.cwd(), 'public', 'images', 'og', `${post.slug}.jpg`);
-  const ogImage = fs.existsSync(ogFile)
-    ? `/images/og/${post.slug}.jpg`
-    : post.cover_url || '/images/ZekkTech.png';
+  // Prioritas OG image:
+  // 1) Companion JPEG di R2 (og/<stem>.jpg) yang otomatis dibuat saat upload cover
+  // 2) Legacy static JPEG di public/images/og/<slug>.jpg
+  // 3) cover_url langsung
+  // 4) Default banner /images/og/home.jpg (1200x630 JPEG)
+  const resolvedOg = await resolvePostOgImage(post.cover_url, post.slug);
   const description = post.excerpt || post.title;
   const { getBaseUrl } = await import('@/lib/utils');
   const url = `${getBaseUrl()}/post/${post.slug}`;
@@ -108,12 +105,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description: description,
       url: url,
       type: 'article',
+      siteName: 'ZekkTech Blog',
+      locale: 'id_ID',
       images: [
         {
-          url: ogImage,
-          width: 1200,
-          height: 675,
+          url: resolvedOg.url,
+          width: resolvedOg.width,
+          height: resolvedOg.height,
           alt: post.title,
+          ...(resolvedOg.type ? { type: resolvedOg.type } : {}),
         },
       ],
     },
@@ -121,7 +121,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       card: 'summary_large_image',
       title: post.title,
       description: description,
-      images: [ogImage],
+      images: [resolvedOg.url],
+      creator: '@zakariamp',
     },
   };
 }
@@ -141,7 +142,7 @@ export default async function PostPage({ params }: PageProps) {
     "@type": "BlogPosting",
     "headline": post.title,
     "description": post.excerpt || post.title,
-    "image": post.cover_url || `${baseUrl}/images/LogoZekkTech.png`,
+    "image": post.cover_url || `${baseUrl}${DEFAULT_OG_IMAGE}`,
     "datePublished": new Date(post.created_at).toISOString(),
     "dateModified": new Date(post.updated_at || post.created_at).toISOString(),
     "author": isSiteAuthor(post.author_name)
@@ -197,13 +198,15 @@ export default async function PostPage({ params }: PageProps) {
 
       {/* hero area: cover image sebagai background dengan overlay */}
       {post.cover_url ? (
-        <div className="post-hero relative w-full overflow-hidden border-b border-gray-100">
+        <div className="post-hero relative w-full overflow-hidden border-b border-gray-100 bg-slate-900">
           {/* gambar cover sebagai background */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <SafeImage
             src={post.cover_url}
             alt={post.title}
+            loading="eager"
+            fetchPriority="high"
             className="absolute inset-0 w-full h-full object-cover"
+            fallback={<div className="absolute inset-0 bg-gradient-to-br from-slate-800 via-blue-950 to-slate-900" />}
           />
           {/* overlay gradasi hitam transparan dari bawah ke atas */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />

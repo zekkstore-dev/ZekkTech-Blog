@@ -1,17 +1,56 @@
 import { getR2Client, getR2Bucket, getR2PublicUrl } from './client';
-import { PutObjectCommand, DeleteObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
+import {
+  PutObjectCommand,
+  DeleteObjectCommand,
+  ListObjectsV2Command,
+  GetObjectCommand,
+} from '@aws-sdk/client-s3';
+import type { UploadFolder } from '@/lib/thumbnails';
 
 /**
  * Model: R2 Storage Operations (MVC - Model Layer)
  * Fungsi-fungsi helper untuk operasi file di Cloudflare R2.
  */
 
+export function sanitizeFilename(filename: string): string {
+  const cleaned = filename
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-zA-Z0-9._-]/g, '');
+  return cleaned || 'file';
+}
+
+export function createStorageKey(folder: UploadFolder, filename: string): string {
+  const safeName = sanitizeFilename(filename);
+  return `${folder}/${Date.now()}-${safeName}`;
+}
+
+export function createCoverKey(filename: string): string {
+  return createStorageKey('covers', filename);
+}
+
+export function createAvatarKey(filename: string): string {
+  return createStorageKey('avatars', filename);
+}
+
+export function createContentKey(filename: string): string {
+  return createStorageKey('content', filename);
+}
+
+export function createPortfolioKey(filename: string): string {
+  return createStorageKey('portfolios', filename);
+}
+
+export function createCertificateKey(filename: string): string {
+  return createStorageKey('certificates', filename);
+}
+
+export function createDocumentKey(filename: string): string {
+  return createStorageKey('documents', filename);
+}
+
 /**
  * Upload file (Buffer) ke R2 bucket
- * @param key   - Nama/path file di dalam bucket, contoh: "covers/foto.jpg"
- * @param body  - Isi file dalam bentuk Buffer
- * @param contentType - MIME type file, contoh: "image/jpeg"
- * @returns URL publik file yang berhasil di-upload
  */
 export async function uploadToR2(
   key: string,
@@ -26,14 +65,33 @@ export async function uploadToR2(
       Key: key,
       Body: body,
       ContentType: contentType,
+      CacheControl: 'public, max-age=31536000, immutable',
     })
   );
   return getR2PublicUrl(key);
 }
 
 /**
+ * Download file (Buffer) dari R2 bucket berdasarkan key-nya
+ */
+export async function getFromR2(key: string): Promise<Buffer> {
+  const client = getR2Client();
+  const bucket = getR2Bucket();
+  const res = await client.send(
+    new GetObjectCommand({
+      Bucket: bucket,
+      Key: key,
+    })
+  );
+  if (!res.Body) {
+    throw new Error(`Object "${key}" kosong atau tidak ditemukan`);
+  }
+  const bytes = await res.Body.transformToByteArray();
+  return Buffer.from(bytes);
+}
+
+/**
  * Hapus file dari R2 bucket berdasarkan key-nya
- * @param key - Nama/path file di dalam bucket
  */
 export async function deleteFromR2(key: string): Promise<void> {
   const client = getR2Client();
@@ -46,63 +104,43 @@ export async function deleteFromR2(key: string): Promise<void> {
   );
 }
 
-/**
- * Buat key unik untuk upload file cover artikel
- * Contoh hasil: "covers/1713256400000-nama-file.jpg"
- */
-export function createCoverKey(filename: string): string {
-  const safeName = filename
-    .replace(/\s+/g, '-')
-    .replace(/[^a-zA-Z0-9.-]/g, '');
-  return `covers/${Date.now()}-${safeName}`;
+export interface R2MediaItem {
+  key: string;
+  url: string;
+  size: number;
+  lastModified: Date;
 }
 
 /**
- * Buat key unik untuk upload avatar/foto profil user
- * Contoh hasil: "avatars/1713256400000-foto.jpg"
+ * Ambil semua file yang ada di R2 bucket sesuai prefix folder (dengan pagination).
  */
-export function createAvatarKey(filename: string): string {
-  const safeName = filename
-    .replace(/\s+/g, '-')
-    .replace(/[^a-zA-Z0-9.-]/g, '');
-  return `avatars/${Date.now()}-${safeName}`;
-}
-
-/**
- * Buat key unik untuk upload gambar isi/konten artikel
- * Disimpan di folder "content/" agar terpisah dari cover
- * Contoh hasil: "content/1713256400000-diagram.png"
- */
-export function createContentKey(filename: string): string {
-  const safeName = filename
-    .replace(/\s+/g, '-')
-    .replace(/[^a-zA-Z0-9.-]/g, '');
-  return `content/${Date.now()}-${safeName}`;
-}
-
-/**
- * Ambil semua file yang ada di R2 bucket sesuai prefix folder
- * Digunakan oleh Media Library di halaman Admin
- * @param prefix - Filter folder, contoh: "content/" atau "covers/" (opsional)
- * @returns Array of { key, url, size, lastModified }
- */
-export async function listR2Files(prefix?: string): Promise<{ key: string; url: string; size: number; lastModified: Date }[]> {
+export async function listR2Files(prefix?: string): Promise<R2MediaItem[]> {
   const client = getR2Client();
   const bucket = getR2Bucket();
+  const allItems: R2MediaItem[] = [];
+  let continuationToken: string | undefined;
 
-  const command = new ListObjectsV2Command({
-    Bucket: bucket,
-    // kalau ada prefix, filter sesuai folder; default ambil semua
-    Prefix: prefix ?? undefined,
-  });
+  do {
+    const command = new ListObjectsV2Command({
+      Bucket: bucket,
+      Prefix: prefix || undefined,
+      ContinuationToken: continuationToken,
+    });
 
-  const response = await client.send(command);
+    const response = await client.send(command);
 
-  // Ubah hasil ListObjects menjadi format yang lebih mudah dipakai di frontend
-  return (response.Contents ?? []).map((item) => ({
-    key: item.Key ?? '',
-    url: getR2PublicUrl(item.Key ?? ''),
-    size: item.Size ?? 0,
-    lastModified: item.LastModified ?? new Date(),
-  }));
+    for (const item of response.Contents ?? []) {
+      if (!item.Key) continue;
+      allItems.push({
+        key: item.Key,
+        url: getR2PublicUrl(item.Key),
+        size: item.Size ?? 0,
+        lastModified: item.LastModified ?? new Date(),
+      });
+    }
+
+    continuationToken = response.IsTruncated ? response.NextContinuationToken : undefined;
+  } while (continuationToken);
+
+  return allItems;
 }

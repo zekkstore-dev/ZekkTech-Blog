@@ -2,6 +2,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import type { Portfolio } from '@/types/portfolio';
 import PortofolioGrid from '@/components/PortofolioGrid';
+import { buildPageSocialMetadata } from '@/lib/thumbnails';
 
 // ISR: render ulang paling cepat tiap 3600 detik, bukan per request.
 // Menghemat Fluid Active CPU Vercel; konten baru tampil maks 3600 detik setelah terbit.
@@ -13,16 +14,11 @@ export const metadata = {
   alternates: {
     canonical: '/portofolio',
   },
-  openGraph: {
+  ...buildPageSocialMetadata({
     title: 'Portofolio Zakaria Mujur Prasetyo | ZekkTech',
     description: 'Kumpulan proyek portofolio software engineering dan web development yang dikerjakan oleh Zakaria Mujur Prasetyo (Zekktech).',
     url: '/portofolio',
-    type: 'website',
-  },
-  twitter: {
-    title: 'Portofolio Zakaria Mujur Prasetyo | ZekkTech',
-    description: 'Kumpulan proyek portofolio software engineering dan web development yang dikerjakan oleh Zakaria Mujur Prasetyo (Zekktech).',
-  },
+  }),
 };
 
 async function getPortfolios() {

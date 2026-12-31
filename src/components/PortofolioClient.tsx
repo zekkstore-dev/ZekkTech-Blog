@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import type { Portfolio } from '@/types/portfolio';
+import SafeImage from '@/components/SafeImage';
 
 interface PortofolioClientProps {
   initialPortfolios: Portfolio[];
@@ -161,19 +162,22 @@ export default function PortofolioClient({ initialPortfolios, isAboutPage = fals
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                         {groupedPorts.completed.map((port) => (
                           <div key={port.id} className="group bg-[var(--bg-secondary)] rounded-lg border border-slate-100 dark:border-slate-800/80 overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 flex flex-col">
-                            {/* Pratayang Image */}
-                            <div className="w-full h-28 overflow-hidden relative bg-slate-100 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800/50">
-                              {port.image_url ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={port.image_url} alt={port.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-slate-850 dark:to-slate-900 opacity-60">
-                                  <svg className="w-8 h-8 opacity-30 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-                                  </svg>
-                                </div>
-                              )}
+                            {/* Pratayang Image 16:9 */}
+                            <div className="w-full aspect-video overflow-hidden relative bg-slate-100 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800/50">
+                              <SafeImage
+                                src={port.image_url}
+                                alt={port.title}
+                                loading="lazy"
+                                className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                                fallback={
+                                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-slate-850 dark:to-slate-900 opacity-60">
+                                    <svg className="w-8 h-8 opacity-30 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                                      <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                                      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                                    </svg>
+                                  </div>
+                                }
+                              />
                               <span className="absolute top-2 left-2 px-2 py-0.5 bg-teal-100/90 text-teal-700 text-[8px] font-black rounded-full ring-1 ring-inset ring-teal-600/20 shadow-sm flex items-center gap-1">
                                 <span className="w-1 h-1 rounded-full bg-teal-500"></span>
                                 Selesai
@@ -309,19 +313,22 @@ export default function PortofolioClient({ initialPortfolios, isAboutPage = fals
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                         {groupedPorts.progress.map((port) => (
                           <div key={port.id} className="group bg-[var(--bg-secondary)] rounded-lg border border-slate-100 dark:border-slate-800/80 overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 flex flex-col">
-                            {/* Pratayang Image */}
-                            <div className="w-full h-28 overflow-hidden relative bg-slate-100 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800/50">
-                              {port.image_url ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={port.image_url} alt={port.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-slate-850 dark:to-slate-900 opacity-60">
-                                  <svg className="w-8 h-8 opacity-30 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-                                  </svg>
-                                </div>
-                              )}
+                            {/* Pratayang Image 16:9 */}
+                            <div className="w-full aspect-video overflow-hidden relative bg-slate-100 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800/50">
+                              <SafeImage
+                                src={port.image_url}
+                                alt={port.title}
+                                loading="lazy"
+                                className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                                fallback={
+                                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-slate-850 dark:to-slate-900 opacity-60">
+                                    <svg className="w-8 h-8 opacity-30 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                                      <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                                      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                                    </svg>
+                                  </div>
+                                }
+                              />
                               <span className="absolute top-2 left-2 px-2 py-0.5 bg-amber-100/90 text-amber-700 text-[8px] font-black rounded-full ring-1 ring-inset ring-amber-600/20 shadow-sm flex items-center gap-1">
                                 <span className="w-1 h-1 rounded-full bg-amber-500 animate-pulse"></span>
                                 Dalam Proses

@@ -1,27 +1,48 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { uploadToR2, createCoverKey, createContentKey } from '@/lib/r2/storage';
+import { uploadToR2, createStorageKey } from '@/lib/r2/storage';
+import { deriveCompanionOgKey, type UploadFolder } from '@/lib/thumbnails';
+import { generateOgJpegBuffer } from '@/lib/thumbnails-server';
 
-// filter tipe file yang boleh masuk
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
+const ALLOWED_IMAGE_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/svg+xml',
+];
 const ALLOWED_PDF_TYPES = ['application/pdf'];
-const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10MB (untuk PDF)
+const ALLOWED_FOLDERS: UploadFolder[] = [
+  'covers',
+  'content',
+  'avatars',
+  'documents',
+  'portfolios',
+  'certificates',
+  'organizations',
+];
+const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
 
 export async function POST(request: NextRequest) {
   try {
-    // mastiin cuma admin yang bisa nge-upload gambar
+    // Validasi admin menggunakan getUser() (selalu cek ke server Supabase Auth)
     const supabase = await createServerSupabaseClient();
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-    if (!session) {
+    if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // tarik filenya dari form data
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
-    // parameter folder: 'content'|'covers'|'avatars'|'documents'
-    const folder = (formData.get('folder') as string | null) ?? 'covers';
+    const rawFolder = (formData.get('folder') as string | null) ?? 'covers';
+    const folder: UploadFolder = ALLOWED_FOLDERS.includes(rawFolder as UploadFolder)
+      ? (rawFolder as UploadFolder)
+      : 'covers';
+    const autoCrop = formData.get('autoCrop') === 'true';
+    const cropPosition = formData.get('cropPosition') === 'top' ? 'top' : 'centre';
 
     if (!file) {
       return NextResponse.json({ error: 'File wajib dikirim' }, { status: 400 });
@@ -32,57 +53,128 @@ export async function POST(request: NextRequest) {
 
     if (!isPdf && !isImage) {
       return NextResponse.json(
-        { error: 'Hanya JPG, PNG, WEBP, GIF, dan PDF yang diperbolehkan' },
+        { error: 'Hanya JPG, PNG, WEBP, GIF, SVG, dan PDF yang diperbolehkan' },
         { status: 400 }
       );
     }
 
-    // pastikan ukuran filenya ga kegedean
     if (file.size > MAX_SIZE_BYTES) {
       return NextResponse.json(
-        { error: `File terlalu besar. Maksimal 10MB (saat ini: ${(file.size / 1024 / 1024).toFixed(1)}MB)` },
+        {
+          error: `File terlalu besar. Maksimal 10MB (saat ini: ${(file.size / 1024 / 1024).toFixed(1)}MB)`,
+        },
         { status: 400 }
       );
     }
 
-    // ubah ke raw buffer
-    let buffer = Buffer.from(await file.arrayBuffer());
+    const originalBuffer = Buffer.from(await file.arrayBuffer());
+    const originalSize = originalBuffer.length;
+    let buffer: Buffer = originalBuffer;
     let contentType = file.type;
     let fileName = file.name;
+    let width: number | undefined;
+    let height: number | undefined;
 
-    // Otomatis konversi JPEG, PNG, dan SVG ke WebP di server
-    const shouldConvert = ['image/jpeg', 'image/png', 'image/svg+xml'].includes(file.type);
-    if (shouldConvert) {
+    // Optimasi gambar di server (EXIF rotate + smart resize + WebP)
+    // Skip GIF animasi & PDF
+    const shouldOptimize =
+      isImage && file.type !== 'image/gif' && folder !== 'documents';
+
+    if (shouldOptimize) {
       try {
         const sharp = (await import('sharp')).default;
-        const webpBuffer = await sharp(buffer).webp({ quality: 82 }).toBuffer();
-        buffer = Buffer.from(webpBuffer);
+        let pipeline = sharp(originalBuffer).rotate();
+
+        if (folder === 'covers') {
+          pipeline = autoCrop
+            ? pipeline.resize(1280, 720, {
+                fit: 'cover',
+                position: cropPosition,
+                withoutEnlargement: true,
+              })
+            : pipeline.resize(1280, 1280, {
+                fit: 'inside',
+                withoutEnlargement: true,
+              });
+        } else if (folder === 'portfolios') {
+          pipeline = autoCrop
+            ? pipeline.resize(1280, 720, {
+                fit: 'cover',
+                position: cropPosition,
+                withoutEnlargement: true,
+              })
+            : pipeline.resize(1280, 1280, {
+                fit: 'inside',
+                withoutEnlargement: true,
+              });
+        } else if (folder === 'certificates') {
+          pipeline = pipeline.resize(1200, 1200, {
+            fit: 'inside',
+            withoutEnlargement: true,
+          });
+        } else if (folder === 'avatars') {
+          pipeline = pipeline.resize(512, 512, {
+            fit: 'cover',
+            position: 'centre',
+            withoutEnlargement: true,
+          });
+        } else if (folder === 'organizations') {
+          pipeline = pipeline.resize(256, 256, {
+            fit: 'inside',
+            withoutEnlargement: true,
+          });
+        } else {
+          // content images
+          pipeline = pipeline.resize(1600, 1600, {
+            fit: 'inside',
+            withoutEnlargement: true,
+          });
+        }
+
+        const { data, info } = await pipeline
+          .webp({ quality: folder === 'avatars' ? 84 : 82, effort: 4 })
+          .toBuffer({ resolveWithObject: true });
+
+        buffer = Buffer.from(data);
         contentType = 'image/webp';
-        // Ubah ekstensi file menjadi .webp
         fileName = file.name.replace(/\.[^.]+$/, '') + '.webp';
+        width = info.width;
+        height = info.height;
       } catch (sharpError) {
-        console.error('[Server WebP Conversion Failed, uploading original]', sharpError);
+        console.error('[Server WebP Optimization Failed, uploading original]', sharpError);
       }
     }
-    
-    let key: string;
-    if (folder === 'content') {
-      key = createContentKey(fileName);
-    } else if (folder === 'avatars') {
-      key = `avatars/${Date.now()}-${fileName}`;
-    } else if (folder === 'documents') {
-      key = `documents/${Date.now()}-${fileName}`;
-    } else {
-      key = createCoverKey(fileName);
-    }
 
+    const key = createStorageKey(folder, fileName);
     const publicUrl = await uploadToR2(key, buffer, contentType);
 
-    return NextResponse.json({ publicUrl, key });
+    // Otomatis buat companion OG JPEG (1200x630 < 240KB) untuk folder covers
+    // agar link preview WhatsApp / Telegram / Facebook / X selalu tampil tajam!
+    let ogUrl: string | null = null;
+    if (folder === 'covers' && isImage) {
+      const ogKey = deriveCompanionOgKey(key);
+      if (ogKey) {
+        try {
+          const ogBuffer = await generateOgJpegBuffer(originalBuffer);
+          ogUrl = await uploadToR2(ogKey, ogBuffer, 'image/jpeg');
+        } catch (ogErr) {
+          console.error('[OG JPEG Companion Generation Failed]', ogErr);
+        }
+      }
+    }
+
+    return NextResponse.json({
+      publicUrl,
+      key,
+      ogUrl,
+      width,
+      height,
+      size: buffer.length,
+      originalSize,
+    });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Upload gagal';
     console.error('[R2 Upload Error]', error);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
-
