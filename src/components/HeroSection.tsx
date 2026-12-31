@@ -15,21 +15,24 @@ export default function HeroSection() {
         }}
       />
 
-      <div className="relative max-w-[1440px] mx-auto px-6 lg:px-24 pt-6 sm:pt-10 lg:pt-20 pb-10 min-h-[calc(100vh-86px)] flex flex-col">
-        <div className="flex flex-col lg:flex-row items-center lg:items-start gap-4 sm:gap-6 lg:gap-5 flex-1">
-          {/* Ilustrasi karakter di atas (Mobile & Tablet, flow normal tanpa menumpuk teks) */}
-          <div className="block lg:hidden w-full max-w-[280px] sm:max-w-[360px] mx-auto -mt-2 mb-1">
+      <div className="relative max-w-[1440px] mx-auto px-6 lg:px-24 pt-4 sm:pt-8 lg:pt-16 pb-8 lg:pb-10 lg:min-h-[calc(100vh-86px)] flex flex-col">
+        <div className="flex flex-col lg:flex-row items-center lg:items-center gap-3 sm:gap-5 lg:gap-10 flex-1">
+          {/* Ilustrasi karakter di atas (Mobile & Tablet — sudah di-trim tanpa whitespace berlebih) */}
+          <div className="block lg:hidden w-full max-w-[260px] sm:max-w-[340px] mx-auto">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/person-learn-coding.svg"
+              src="/images/person-learn-coding.webp"
               alt="Zakaria Mujur Prasetyo coding illustration"
+              width={976}
+              height={737}
+              fetchPriority="high"
               className="w-full h-auto block mx-auto"
             />
           </div>
 
           {/* Konten kiri (Desktop) / bawah gambar (Mobile) */}
-          <div className="relative flex-1 w-full max-w-[742px] pt-0 lg:pt-16">
-            <div className="mb-5 sm:mb-6">
+          <div className="relative flex-1 w-full max-w-[742px] pt-0 lg:py-8">
+            <div className="mb-4 sm:mb-6">
               <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white leading-[1.2] sm:leading-[1.15] tracking-tight mb-3 sm:mb-5">
                 Hello World!,{' '}
                 <br />
@@ -116,18 +119,21 @@ export default function HeroSection() {
           </div>
 
           {/* Ilustrasi kanan (Desktop-only) */}
-          <div className="hidden lg:block flex-shrink-0 lg:w-[380px] xl:w-[620px] lg:-mt-35 self-start">
+          <div className="hidden lg:block flex-shrink-0 lg:w-[400px] xl:w-[540px] self-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/person-learn-coding.svg"
+              src="/images/person-learn-coding.webp"
               alt="Zakaria Mujur Prasetyo coding illustration"
+              width={976}
+              height={737}
+              fetchPriority="high"
               className="w-full h-auto"
             />
           </div>
         </div>
 
         {/* Scroll indicator */}
-        <div className="flex justify-center mt-8 pb-4">
+        <div className="flex justify-center mt-6 lg:mt-8 pb-2 lg:pb-4">
           <a href="#kategori" className="scroll-indicator hover:translate-y-1 transition-transform duration-300">
             <svg width="40" height="40" viewBox="0 0 40 40" fill="none" className="text-gray-400">
               <circle cx="20" cy="20" r="19" stroke="currentColor" strokeWidth="2" />
