@@ -93,6 +93,7 @@ export default function Footer() {
             <h3 className="text-[10px] sm:text-xs md:text-sm font-bold text-white mb-2 sm:mb-4 uppercase tracking-wider">Ikuti Saya</h3>
             <ul className="space-y-1.5 sm:space-y-2.5">
               {[
+                { name: 'Saluran WhatsApp', url: 'https://whatsapp.com/channel/0029Vb9PgkE96H4P0jv2fS2p' },
                 { name: 'Portofolio', url: 'https://www.zakariamp.my.id' },
                 { name: 'Arahin Karier', url: 'https://karier.arahin.biz.id' },
                 { name: 'Arah Karya Visual', url: 'https://karyavisual.arahin.biz.id' },
